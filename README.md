@@ -116,6 +116,11 @@ Claude와 Grok은 Windows에서 쓰기 샌드박스를 지원하지 않습니다
 
 ## 개발
 
+지원 운영체제:
+
+- macOS: Apple Silicon(M1 이상). Intel Mac은 지원하지 않습니다.
+- Windows: 64비트(x64)
+
 Rust 1.89 이상이 필요합니다. 테스트는 가짜 에이전트를 쓰므로 계정이나 사용량이 들지 않습니다.
 
 ```bash

@@ -120,6 +120,11 @@ Claude and Grok do not support a write sandbox on Windows. For that reason, runn
 
 ## Development
 
+Supported operating systems:
+
+- macOS: Apple Silicon (M1 or later). Intel Macs are not supported.
+- Windows: 64-bit (x64)
+
 Requires Rust 1.89 or later. The tests use fake agents, so they need no account and cost no usage.
 
 ```bash

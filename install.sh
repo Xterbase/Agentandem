@@ -4,7 +4,10 @@ set -eu
 
 base=${AGENTANDEM_RELEASES:-https://github.com/Xterbase/Agentandem/releases}/latest/download
 [ "$(uname -s)" = Darwin ] || { echo "macOS 전용입니다. Windows는 install.ps1을 쓰세요." >&2; exit 1; }
-name=agentandem-macos-$(uname -m)
+# a terminal running under Rosetta says x86_64 on Apple Silicon too
+[ "$(uname -m)" = arm64 ] || [ "$(sysctl -n hw.optional.arm64 2>/dev/null)" = 1 ] ||
+  { echo "Apple Silicon Mac(M1 이상)만 지원합니다. Intel Mac은 지원하지 않습니다." >&2; exit 1; }
+name=agentandem-macos-arm64
 bin=$HOME/.local/bin
 work=$(mktemp -d)
 trap 'rm -rf "$work"' EXIT
