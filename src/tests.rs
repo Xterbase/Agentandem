@@ -2,6 +2,7 @@
 use crate::agents::{self, Output};
 use crate::board::{Board, MAX_ASKS, adopt, lock, parse_ask, random_hex, usable_folder};
 use crate::server;
+use crate::update;
 use serde_json::{Value, json};
 use std::io::{Read, Write};
 use std::net::TcpStream;
@@ -396,4 +397,45 @@ fn connecting_can_be_cancelled() {
     f.board.cancel("claude");
     until("signed_out");
     assert!(f.board.state(0, 0).unwrap()["agents"][0]["problem"].is_null());
+}
+
+#[test]
+fn a_newer_version_is_recognized() {
+    let headers = "HTTP/2 301\r\nlocation: https://github.com/a/b/releases/latest\r\n\r\nHTTP/2 302\r\n\
+        Location: https://github.com/a/b/releases/tag/v0.10.0\r\n\r\nHTTP/2 200\r\n";
+    assert_eq!(update::latest(headers).as_deref(), Some("0.10.0"));
+    assert_eq!(update::latest("location: https://github.com/a/b/releases\r\n"), None); // nothing released yet
+    assert_eq!(update::latest("location: https://github.com/a/b/releases/tag/v1.0.0-beta\r\n"), None);
+    assert!(update::newer("0.10.0", "0.9.9") && update::newer("1.0.0", "0.9.9"));
+    assert!(!update::newer("0.1.0", "0.1.0") && !update::newer("0.0.9", "0.1.0"));
+}
+
+#[test]
+fn an_update_waits_for_work_and_blocks_it() {
+    let f = Fixture::new();
+    let state = || f.board.state(0, 0).unwrap()["update"].clone();
+    assert!(f.board.update("exit 0").is_err()); // nothing newer
+    f.board.offer("9.9.9");
+
+    f.answers("claude", &["HANG"]);
+    let session = f.board.send(None, &f.path("a"), "wait").unwrap();
+    assert!(f.board.update("exit 0").unwrap_err().to_string().contains("진행 중"));
+    f.board.stop(Some(session));
+    f.wait();
+
+    f.board.update("echo boom; exit 1").unwrap();
+    assert!(f.board.send(None, &f.path("a"), "x").unwrap_err().to_string().contains("업데이트"));
+    assert!(f.board.connect("claude").is_err());
+    let start = Instant::now();
+    while state()["installing"] == true {
+        assert!(start.elapsed() < Duration::from_secs(30), "still installing");
+        thread::sleep(Duration::from_millis(20));
+    }
+    assert!(state()["problem"].as_str().unwrap().contains("boom") && !f.board.updated());
+
+    f.board.update("exit 0").unwrap();
+    while !f.board.updated() {
+        assert!(start.elapsed() < Duration::from_secs(60), "never updated");
+        thread::sleep(Duration::from_millis(20));
+    }
 }

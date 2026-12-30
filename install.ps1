@@ -2,7 +2,8 @@
 & {
     $ErrorActionPreference = 'Stop'
     $ProgressPreference = 'SilentlyContinue'  # the progress bar makes downloads very slow in Windows PowerShell
-    $base = 'https://github.com/Xterbase/Agentandem/releases/latest/download'
+    $releases = if ($env:AGENTANDEM_RELEASES) { $env:AGENTANDEM_RELEASES } else { 'https://github.com/Xterbase/Agentandem/releases' }
+    $base = "$releases/latest/download"
     $name = 'agentandem-windows-x86_64.exe'
     $folder = Join-Path $env:LOCALAPPDATA 'agentandem'
     $new = Join-Path $folder 'agentandem.new.exe'
@@ -17,12 +18,26 @@
         Remove-Item $new
         throw 'The download is damaged.'
     }
-    try { Move-Item -Force $new $program } catch { throw 'agentandem is running. Stop it with Ctrl-C and try again.' }
+    $version = & $new --version
+    if ($LASTEXITCODE -ne 0) {
+        Remove-Item $new
+        throw 'The downloaded program does not run on this computer.'
+    }
+
+    # Windows does not overwrite a running program but lets it be renamed; the next install removes what is left.
+    Get-ChildItem $folder -Filter 'agentandem.old-*.exe' | Remove-Item -Force -ErrorAction SilentlyContinue
+    $old = Join-Path $folder "agentandem.old-$([Guid]::NewGuid().ToString('N')).exe"
+    if (Test-Path $program) { Move-Item $program $old }
+    try { Move-Item $new $program } catch {
+        if (Test-Path $old) { Move-Item $old $program }
+        throw
+    }
+    Remove-Item $old -Force -ErrorAction SilentlyContinue
 
     $path = [Environment]::GetEnvironmentVariable('Path', 'User')
     if (($path -split ';') -notcontains $folder) {
         [Environment]::SetEnvironmentVariable('Path', (@($path, $folder) | Where-Object { $_ }) -join ';', 'User')
     }
     if (($env:Path -split ';') -notcontains $folder) { $env:Path += ";$folder" }
-    Write-Host "Installed $(& $program --version). Run: agentandem show"
+    Write-Host "Installed $version. Run: agentandem show"
 }

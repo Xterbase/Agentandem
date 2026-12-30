@@ -49,6 +49,17 @@ header { display: flex; gap: 6px 20px; align-items: center; padding: 10px 16px; 
 #agents .missing { color: var(--dim); }
 .set { display: grid; gap: 4px; }
 .set select { width: 100%; max-width: 150px; }
+/* takes the place of the agents until it is closed */
+#top.notice #agents { display: none; }
+#top.notice #title { flex: 0 1 auto; min-width: 178px; max-width: 300px; }
+#update {
+  flex: 1; min-width: 0; display: flex; gap: 10px; align-items: center; min-height: 42px; padding: 4px 6px; border-radius: 8px;
+  background: light-dark(#e8effc, #1d2a44); border: 1px solid light-dark(#c4d5f7, #33466e); font-size: 13px;
+}
+#update p { flex: 1; margin: 0; text-align: center; max-height: 2.7em; overflow: hidden; }
+#update.failed p { color: var(--bad); }
+#top #later { display: flex; padding: 5px; border-color: transparent; background: none; color: var(--dim); }
+#top #install { padding: 4px 16px; border: 0; border-radius: 4px; background: #2459c4; color: #fff; }
 #lead { display: grid; gap: 4px; font-size: 13px; }
 #gear { display: flex; flex: none; padding: 7px; border-radius: 50%; }
 nav, aside { background: var(--side); }
@@ -169,7 +180,8 @@ button.event:hover, .event[aria-pressed="true"] { background: var(--c); color: #
 @media (max-width: 900px) {
   body { height: auto; min-height: 100dvh; grid-template: none / minmax(0, 1fr); --head: 0px !important; }
   #top { position: sticky; inset: 0 auto auto; margin: 8px; flex-wrap: wrap; }
-  #agents { order: 1; flex: 1 1 100%; justify-content: flex-start; }
+  #top.notice #title { flex: 1 1 180px; max-width: none; }
+  #agents, #update { order: 1; flex: 1 1 100%; justify-content: flex-start; }
   nav, aside { border: 0; border-bottom: 1px solid var(--line); max-height: 40vh; }
   aside { height: 70vh; max-height: none; }
   #edge { display: none; }
@@ -185,6 +197,11 @@ button.event:hover, .event[aria-pressed="true"] { background: var(--c); color: #
       <select id="folder" aria-label="새 세션의 프로젝트 폴더"></select>
       <button id="pick" type="button">폴더 선택</button>
     </div>
+  </div>
+  <div id="update" role="status" hidden>
+    <button id="later" type="button" aria-label="알림 닫기" title="닫기"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"/></svg></button>
+    <p></p>
+    <button id="install" type="button">update</button>
   </div>
   <fieldset id="agents" aria-label="함께 일할 에이전트"></fieldset>
   <label id="lead">main <select id="main"></select></label>
@@ -205,6 +222,7 @@ button.event:hover, .event[aria-pressed="true"] { background: var(--c); color: #
   <p>이 컴퓨터에 설치된 에이전트를 자동으로 찾습니다. 로그인도 그대로 쓰므로 API 키는 필요 없습니다.</p>
   <div id="connections"></div>
   <p id="limits" hidden>이 운영체제에서는 Claude가 명령을 실행하지 못하고, Grok은 읽기만 합니다. 파일 쓰기를 폴더 안으로 막는 기능이 없기 때문입니다.</p>
+  <p id="version"></p>
   <div class="actions"><button id="recheck" type="button">다시 확인</button><button id="close" type="button">닫기</button></div>
 </dialog>
 <nav aria-label="세션">
@@ -277,6 +295,7 @@ async function call(path, body) {
     method: body ? "POST" : "GET",
     headers: {"X-Agentandem-Token": token},
     body: body && JSON.stringify(body),
+    signal: body ? undefined : AbortSignal.timeout(state?.update.installing ? 1000 : 10_000),   // the program that is replaced may not answer any more
   });
   const data = await answer.json();
   if (!answer.ok) throw new Error(data.error);
@@ -607,6 +626,33 @@ function widen(width) {
   document.cookie = `agentandem_panel=${width ? Math.round(width) : ""}; max-age=${width ? 31536000 : 0}; samesite=strict`;
 }
 
+let closed = null;   // the version whose bar was closed; the next start shows it again
+/** The bar in the header, shown when there is a newer version. */
+function drawUpdate() {
+  const {version, installing, problem} = state.update;
+  const busy = state.sessions.some(item => item.running) || state.agents.some(agent => ["installing", "downloading", "signing_in"].includes(agent.status));
+  const text = installing ? `새 버전(ver.${version})으로 업데이트하는 중입니다. 끝나면 자동으로 재실행됩니다`
+    : problem ? problem.replace(/\s+/g, " ")
+    : busy ? `새 버전(ver.${version})이 있습니다. 진행 중인 작업이 끝나면 업데이트할 수 있습니다`
+    : `새 버전(ver.${version})이 있습니다. 버튼을 눌러 업데이트 및 재시작하세요(자동으로 재실행됩니다)`;
+  const line = $("update").querySelector("p");
+  const shown = !!version && version !== closed;
+  $("update").hidden = !shown;
+  $("top").classList.toggle("notice", shown);
+  $("update").classList.toggle("failed", !!problem && !installing);
+  if (line.textContent !== text) line.textContent = line.title = text;   // the same words again would be read out again
+  $("install").disabled = installing || busy;
+  $("later").disabled = installing;
+  $("version").textContent = `Agentandem ver.${state.version} · ` + (!state.installed ? "소스에서 빌드한 프로그램이라 업데이트를 확인하지 않습니다."
+    : version ? `새 버전(ver.${version})이 있습니다.` : "새 버전이 나오면 화면 위에 알려 드립니다.");
+}
+
+/** After an update the page itself is new too; what was being written stays. */
+function reload() {
+  sessionStorage.setItem("kept", JSON.stringify([session, folder, $("text").value]));
+  location.reload();
+}
+
 let greeted = false;   // settings open by themselves once, when no agent can be used yet
 function drawSettings() {
   const known = state.agents.every(agent => agent.status !== "checking");
@@ -644,14 +690,25 @@ function drawSettings() {
   }));
 }
 
+let answered = 0;   // when the program last answered
 async function refresh() {
   const mine = turn;
   try {
     const next = await call(`/api/state?session=${session ?? 0}&after=${last}`);
     if (mine !== turn) return;
+    if (state && state.version !== next.version) return reload();
     state = next;
+    answered = Date.now();
     if (!opened) {
       opened = true;
+      const kept = JSON.parse(sessionStorage.getItem("kept"));
+      sessionStorage.removeItem("kept");
+      if (kept) {
+        $("text").value = kept[2];
+        folder = kept[1];
+        open(state.sessions.some(item => item.id === kept[0]) ? kept[0] : null);
+        return refresh();
+      }
       if (start) folder = (await call("/api/folder", {project: decodeURIComponent(start)})).project;
       const first = state.sessions.find(item => !folder || item.project === folder);
       folder ??= first?.project ?? state.folders[0]?.path ?? null;
@@ -669,10 +726,12 @@ async function refresh() {
     draw();
     drawGraph();
     drawSettings();
+    drawUpdate();
     if ($("problem").dataset.lost) { $("problem").textContent = ""; delete $("problem").dataset.lost; }
   } catch (error) {
+    if (state?.update.installing && Date.now() - answered < 40_000) return;   // it is starting again
     $("problem").dataset.lost = "1";
-    $("problem").textContent = error instanceof TypeError
+    $("problem").textContent = error instanceof TypeError || error instanceof DOMException
       ? "Agentandem과 연결이 끊겼습니다. 터미널에서 다시 실행해 주세요." : error.message;
   }
 }
@@ -764,8 +823,15 @@ $("recheck").onclick = async () => {
   $("recheck").disabled = true;
   $("recheck").textContent = "확인 중";
   await act("/api/check", {});
+  closed = null;
   $("recheck").disabled = false;
   $("recheck").textContent = "다시 확인";
+};
+$("later").onclick = () => { closed = state.update.version; drawUpdate(); };
+$("install").onclick = async event => {
+  event.currentTarget.disabled = true;
+  if (await call("/api/update", {}).catch(error => { $("problem").textContent = error.message; })) state.update.installing = true;
+  drawUpdate();
 };
 $("stop").onclick = () => act("/api/stop", {session});
 $("form").onsubmit = event => { event.preventDefault(); send(); };

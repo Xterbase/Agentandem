@@ -1,5 +1,6 @@
 //! The records of every project folder, and the instructions being worked on.
 use crate::agents::{self, AGENTS, Agent};
+use crate::update;
 use rusqlite::{Connection, OptionalExtension, Row, params};
 use serde_json::{Map, Value, json};
 use std::collections::HashMap;
@@ -101,12 +102,23 @@ struct State {
     status: HashMap<&'static str, (&'static str, Vec<String>)>, // agent -> what `agents::check` found
     problems: HashMap<&'static str, String>, // agent -> why it could not be connected
     connecting: HashMap<&'static str, Arc<AtomicBool>>, // agent -> set to give up installing or signing in
+    update: Update,
+}
+
+/// What is known about a newer version of agentandem itself.
+#[derive(Default)]
+struct Update {
+    version: Option<String>,
+    installing: bool,
+    problem: Option<String>,
 }
 
 pub struct Board {
     state: Mutex<State>,
     home: PathBuf,
-    path: OsString, // where to look for the agent programs
+    path: OsString,                 // where to look for the agent programs
+    updated: AtomicBool,            // set when a new version is in place and this program should make way for it
+    pub installed: Option<PathBuf>, // this program, looked up at the start: later its file is another one
 }
 
 /// A message to store.
@@ -188,6 +200,7 @@ impl Board {
             status: HashMap::new(),
             problems: HashMap::new(),
             connecting: HashMap::new(),
+            update: Update::default(),
         };
         let cut_off: Vec<i64> = state
             .db
@@ -200,7 +213,8 @@ impl Board {
         for session in cut_off {
             state.tell(session, "notice", "agentandem이 꺼져서 작업이 중단되었습니다.")?;
         }
-        Ok(Board { state: Mutex::new(state), home: home.into(), path })
+        let installed = update::installed();
+        Ok(Board { state: Mutex::new(state), home: home.into(), path, updated: AtomicBool::new(false), installed })
     }
 
     fn lock(&self) -> MutexGuard<'_, State> {
@@ -226,6 +240,9 @@ impl Board {
     pub fn connect(self: &Arc<Self>, name: &str) -> Res<()> {
         let agent = AGENTS.iter().find(|agent| agent.name == name).ok_or("없는 에이전트입니다.")?;
         let mut state = self.lock();
+        if state.update.installing {
+            return Err("업데이트하는 중입니다. 다시 켜진 뒤에 해 주세요.".into());
+        }
         if state.connecting.contains_key(agent.name) {
             return Err("이미 연결하는 중입니다.".into());
         }
@@ -247,6 +264,52 @@ impl Board {
             state.connecting.remove(agent.name);
         });
         Ok(())
+    }
+
+    /// Look for a newer version. Only a copy made by the install script can be replaced by it.
+    pub fn look_for_update(&self) {
+        if self.installed.is_some() {
+            let version = update::look();
+            self.lock().update.version = version;
+        }
+    }
+
+    /// Install the newer version in the background; `updated` tells when it is in place.
+    pub fn update(self: &Arc<Self>, script: &'static str) -> Res<()> {
+        let mut state = self.lock();
+        if state.update.installing {
+            return Err("이미 업데이트하는 중입니다.".into());
+        }
+        if state.update.version.is_none() {
+            return Err("새 버전이 없습니다.".into());
+        }
+        if !state.runs.is_empty() || !state.connecting.is_empty() {
+            return Err("진행 중인 작업이 끝난 뒤에 업데이트할 수 있습니다.".into());
+        }
+        (state.update.installing, state.update.problem) = (true, None);
+        let board = self.clone();
+        thread::spawn(move || match board.replace(script) {
+            Ok(()) => board.updated.store(true, Ordering::SeqCst), // still "installing" until the new program answers
+            Err(error) => {
+                let mut state = board.lock();
+                (state.update.installing, state.update.problem) = (false, Some(error.to_string()));
+            }
+        });
+        Ok(())
+    }
+
+    fn replace(&self, script: &str) -> Res<()> {
+        let never = AtomicBool::new(false);
+        finished(agents::run(agents::shell(script), String::new(), INSTALL, &never)?, "업데이트하지 못했습니다.")
+    }
+
+    pub fn updated(&self) -> bool {
+        self.updated.load(Ordering::SeqCst)
+    }
+
+    #[cfg(test)]
+    pub fn offer(&self, version: &str) {
+        self.lock().update.version = Some(version.into());
     }
 
     pub fn set_up(&self, agent: &'static Agent, install: &str, stop: &AtomicBool) -> Res<()> {
@@ -399,7 +462,10 @@ impl Board {
             .collect();
         Ok(json!({
             "agents": agents, "sandbox": agents::SANDBOX, "folders": folders, "sessions": sessions,
-            "messages": messages,
+            "messages": messages, "version": update::VERSION, "installed": self.installed.is_some(),
+            "update": {
+                "version": state.update.version, "installing": state.update.installing, "problem": state.update.problem,
+            },
         }))
     }
 
@@ -410,6 +476,9 @@ impl Board {
             return Err(format!("작업 지시는 {MAX_TEXT}자까지 보낼 수 있습니다.").into());
         }
         let mut state = self.lock();
+        if state.update.installing {
+            return Err("업데이트하는 중입니다. 다시 켜진 뒤에 해 주세요.".into());
+        }
         let (project, team, main) = match session {
             None => {
                 let project = usable_folder(project)?;
