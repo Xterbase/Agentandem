@@ -23,7 +23,9 @@ jobs:
           export AGENTANDEM_HOME="$RUNNER_TEMP/home"
           ./target/debug/agentandem show --no-open &
           for _ in {1..20}; do [ -s "$AGENTANDEM_HOME/address" ] && break; sleep 1; done
-          curl -fsS "$(cat "$AGENTANDEM_HOME/address")" | grep -q '<title>Agentandem</title>'
+          # to a file first: `grep -q` stops reading at the title, and curl fails when the rest has nowhere to go
+          curl -fsS -o "$RUNNER_TEMP/page.html" "$(cat "$AGENTANDEM_HOME/address")"
+          grep -q '<title>Agentandem</title>' "$RUNNER_TEMP/page.html"
           ./target/debug/agentandem show --no-open | grep -q '이미 열려 있습니다'
           kill $!
         shell: bash
