@@ -118,4 +118,4 @@ cargo test
 
 ## 라이선스
 
-[MIT](LICENSE). 에이전트 로고는 [lobe-icons](https://github.com/lobehub/lobe-icons)(MIT)에서 가져왔고, 상표권은 각 회사에 있습니다.
+[MIT](LICENSE). 에이전트 로고는 [lobe-icons](https://github.com/lobehub/lobe-icons)(MIT)에서 가져왔고, 상표권은 각 회사에 있습니다. 톱니바퀴는 [Bootstrap Icons](https://github.com/twbs/icons)(MIT)입니다.

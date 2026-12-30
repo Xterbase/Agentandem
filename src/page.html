@@ -16,29 +16,12 @@
   --on-accent: light-dark(#ffffff, #14161a);
   --good: light-dark(#1c7a3d, #7fd99b);
   --bad: light-dark(#b3261e, #ff9d94);
-  /* liquid glass: light from the upper left, a bright top edge, a thin rim and a soft shadow */
-  --glass-blur: blur(22px) saturate(200%) brightness(1.06);
-  --glass:
-    radial-gradient(130% 160% at 12% -40%, light-dark(rgb(255 255 255 / .75), rgb(255 255 255 / .22)), transparent 60%),
-    linear-gradient(light-dark(rgb(255 255 255 / .55), rgb(72 72 76 / .5)), light-dark(rgb(255 255 255 / .26), rgb(28 28 30 / .4)));
-  --glass-edge:
-    inset 0 1px 0 light-dark(rgb(255 255 255 / .95), rgb(255 255 255 / .26)),
-    inset 0 -1px 0 light-dark(rgb(255 255 255 / .35), rgb(255 255 255 / .05)),
-    inset 0 0 0 .5px light-dark(rgb(255 255 255 / .55), rgb(255 255 255 / .1)),
-    inset 0 0 18px light-dark(rgb(255 255 255 / .3), transparent),
-    0 0 0 .5px light-dark(rgb(0 0 0 / .1), rgb(0 0 0 / .5)),
-    0 10px 28px light-dark(rgb(34 15 10 / .12), rgb(0 0 0 / .5)), 0 1px 3px light-dark(rgb(34 15 10 / .08), transparent);
-  /* the color that shows through it */
-  --glow:
-    radial-gradient(520px 340px at 18% 0, light-dark(rgb(236 123 85 / .22), rgb(236 123 85 / .2)), transparent 70%),
-    radial-gradient(560px 360px at 82% 0, light-dark(rgb(255 170 110 / .24), rgb(255 170 110 / .14)), transparent 70%),
-    radial-gradient(520px 320px at 50% 8%, light-dark(rgb(242 212 140 / .22), transparent), transparent 70%);
 }
 * { box-sizing: border-box; }
 [hidden] { display: none !important; }
 body {
   margin: 0; height: 100dvh; display: grid; grid-template: minmax(0, 1fr) / 220px minmax(0, 1fr) clamp(260px, var(--panel, 340px), max(260px, 100vw - 580px));
-  background: var(--glow) no-repeat fixed var(--bg); color: var(--text); font: 15px/1.6 system-ui, sans-serif;
+  background: var(--bg); color: var(--text); font: 15px/1.6 system-ui, sans-serif;
 }
 button, select, textarea { font: inherit; color: inherit; }
 button, select { background: var(--bg); border: 1px solid var(--line); border-radius: 8px; padding: 5px 12px; }
@@ -46,21 +29,12 @@ button { cursor: pointer; }
 button:disabled { opacity: .5; cursor: default; }
 :focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
 header { display: flex; gap: 6px 20px; align-items: center; padding: 10px 16px; border-bottom: 1px solid var(--line); }
-/* it floats: the conversation and the session list scroll under it, and --head keeps their start clear of it */
+/* it floats, and --head keeps the panels clear of it */
 #top {
-  position: fixed; z-index: 2; inset: calc(var(--notice, 0px) + 10px) 10px auto; padding: 8px 12px 8px 18px; border: 0; line-height: 1.35;
+  position: fixed; z-index: 2; inset: calc(var(--notice, 0px) + 10px) 10px auto; padding: 8px 12px 8px 18px; border: 1px solid var(--line); border-radius: 24px; line-height: 1.35;
+  background: light-dark(#ffffff, #000000); box-shadow: 0 6px 20px light-dark(rgb(0 0 0 / .08), rgb(0 0 0 / .4));
 }
-#top::before, #top::after { content: ""; position: absolute; z-index: -1; }
-#top::after { inset: 0; border-radius: 24px; background: var(--glass); box-shadow: var(--glass-edge); }
-/* larger than the bar and cut to its shape, so that the blur is as strong at the rim as in the middle */
-#top::before {
-  inset: -60px; clip-path: inset(60px round 24px);
-  -webkit-backdrop-filter: var(--glass-blur); backdrop-filter: var(--glass-blur);
-}
-/* what scrolls past the bar fades out instead of showing above it */
-body::before { content: ""; position: fixed; z-index: 1; inset: var(--notice, 0px) 0 auto; height: 28px; pointer-events: none; background: linear-gradient(color-mix(in srgb, var(--bg) 94%, transparent) 10px, transparent); }
 #top h1 { font-size: 16px; margin: 0; }
-#top select, #top button { background: light-dark(rgb(255 255 255 / .6), rgb(255 255 255 / .1)); border-color: light-dark(rgb(0 0 0 / .12), rgb(255 255 255 / .14)); }
 #top select { font-size: 13px; line-height: 1.35; padding: 2px 6px; }
 #top option { background: var(--bg); }
 #title { flex: 1 1 180px; min-width: 0; }
@@ -77,8 +51,9 @@ body::before { content: ""; position: fixed; z-index: 1; inset: var(--notice, 0p
 .set select { width: 100%; max-width: 150px; }
 #lead { display: grid; gap: 4px; font-size: 13px; }
 #gear { display: flex; flex: none; padding: 7px; border-radius: 50%; }
-nav, aside { background: color-mix(in srgb, var(--side) 70%, transparent); }
-nav { overflow-y: auto; padding: calc(var(--head) + 12px) 12px 12px; scroll-padding-top: var(--head); border-right: 1px solid var(--line); }
+nav, aside { background: var(--side); }
+/* the top border is the room behind the header, where nothing scrolls */
+nav { overflow-y: auto; padding: 12px; border-top: var(--head) solid var(--side); box-shadow: 1px 0 var(--line); }
 aside { position: relative; display: flex; flex-direction: column; min-height: 0; padding-top: var(--head); border-left: 1px solid var(--line); }
 #edge { position: absolute; z-index: 1; inset: 0 auto 0 -5px; width: 9px; cursor: col-resize; touch-action: none; }
 #edge::after { content: ""; position: absolute; inset: 0 3px; }
@@ -103,7 +78,7 @@ h2, h3 { font-size: 13px; color: var(--dim); font-weight: 600; margin: 12px 0 6p
 #sessions button:hover { border-color: var(--line); }
 #sessions [aria-current] { background: var(--bg); border-color: var(--line); font-weight: 600; }
 main { display: flex; flex-direction: column; min-height: 0; }
-#talk { flex: 1; overflow-y: auto; padding: calc(var(--head) + 20px) max(20px, calc(50% - 360px)) 20px; scroll-padding-top: var(--head); }
+#talk { flex: 1; overflow-y: auto; margin-top: var(--head); padding: 20px max(20px, calc(50% - 360px)); }
 .message { margin: 0 0 18px; }
 .message .who { font-size: 13px; color: var(--dim); }
 .message .body { white-space: pre-wrap; overflow-wrap: anywhere; }
@@ -191,13 +166,9 @@ button.event:hover, .event[aria-pressed="true"] { background: var(--c); color: #
 @keyframes live { 50% { box-shadow: 0 0 0 7px color-mix(in srgb, var(--c) 25%, transparent), 0 0 22px var(--c); } }
 @media (prefers-reduced-motion: reduce) { #graph .flow, .event.live { animation: none; } }
 .actions { display: flex; justify-content: flex-end; gap: 8px; }
-@media (prefers-reduced-transparency: reduce), (prefers-contrast: more) {
-  :root { --glass: var(--bg); --glass-blur: none; --glow: none; }
-}
 @media (max-width: 900px) {
   body { height: auto; min-height: 100dvh; grid-template: none / minmax(0, 1fr); --head: 0px !important; }
   #top { position: sticky; inset: 0 auto auto; margin: 8px; flex-wrap: wrap; }
-  #top::before { inset: -60px -8px; clip-path: inset(60px 8px round 24px); }
   #agents { order: 1; flex: 1 1 100%; justify-content: flex-start; }
   nav, aside { border: 0; border-bottom: 1px solid var(--line); max-height: 40vh; }
   aside { height: 70vh; max-height: none; }
@@ -218,10 +189,10 @@ button.event:hover, .event[aria-pressed="true"] { background: var(--c); color: #
   <fieldset id="agents" aria-label="함께 일할 에이전트"></fieldset>
   <label id="lead">main <select id="main"></select></label>
   <button id="gear" type="button" aria-label="설정" title="설정">
-    <svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor" stroke="currentColor" stroke-width="1" stroke-linejoin="round" fill-rule="evenodd" aria-hidden="true"><path d="M10.16 4.32L10.43 1.52A10.6 10.6 0 0 1 13.57 1.52L13.84 4.32A7.9 7.9 0 0 1 16.13 5.26L18.31 3.48A10.6 10.6 0 0 1 20.52 5.69L18.74 7.87A7.9 7.9 0 0 1 19.68 10.16L22.48 10.43A10.6 10.6 0 0 1 22.48 13.57L19.68 13.84A7.9 7.9 0 0 1 18.74 16.13L20.52 18.31A10.6 10.6 0 0 1 18.31 20.52L16.13 18.74A7.9 7.9 0 0 1 13.84 19.68L13.57 22.48A10.6 10.6 0 0 1 10.43 22.48L10.16 19.68A7.9 7.9 0 0 1 7.87 18.74L5.69 20.52A10.6 10.6 0 0 1 3.48 18.31L5.26 16.13A7.9 7.9 0 0 1 4.32 13.84L1.52 13.57A10.6 10.6 0 0 1 1.52 10.43L4.32 10.16A7.9 7.9 0 0 1 5.26 7.87L3.48 5.69A10.6 10.6 0 0 1 5.69 3.48L7.87 5.26A7.9 7.9 0 0 1 10.16 4.32ZM12 8.4a3.6 3.6 0 1 0 0 7.2 3.6 3.6 0 0 0 0-7.2Z"/></svg>
+    <svg viewBox="0 0 16 16" width="20" height="20" fill="currentColor" aria-hidden="true"><path d="M9.405 1.05c-.413-1.4-2.397-1.4-2.81 0l-.1.34a1.464 1.464 0 0 1-2.105.872l-.31-.17c-1.283-.698-2.686.705-1.987 1.987l.169.311c.446.82.023 1.841-.872 2.105l-.34.1c-1.4.413-1.4 2.397 0 2.81l.34.1a1.464 1.464 0 0 1 .872 2.105l-.17.31c-.698 1.283.705 2.686 1.987 1.987l.311-.169a1.464 1.464 0 0 1 2.105.872l.1.34c.413 1.4 2.397 1.4 2.81 0l.1-.34a1.464 1.464 0 0 1 2.105-.872l.31.17c1.283.698 2.686-.705 1.987-1.987l-.169-.311a1.464 1.464 0 0 1 .872-2.105l.34-.1c1.4-.413 1.4-2.397 0-2.81l-.34-.1a1.464 1.464 0 0 1-.872-2.105l.17-.31c.698-1.283-.705-2.686-1.987-1.987l-.311.169a1.464 1.464 0 0 1-2.105-.872zM8 10.93a2.929 2.929 0 1 1 0-5.86 2.929 2.929 0 0 1 0 5.858z"/></svg>
   </button>
 </header>
-<!-- logos: lobe-icons, MIT, Copyright (c) 2023 LobeHub -->
+<!-- logos: lobe-icons, MIT, Copyright (c) 2023 LobeHub; the gear above: bootstrap-icons, MIT, Copyright (c) 2019-2024 The Bootstrap Authors -->
 <svg width="0" height="0" class="logos" aria-hidden="true">
   <symbol id="logo-claude" viewBox="0 0 24 24"><path fill="currentColor" fill-rule="evenodd" d="M4.709 15.955l4.72-2.647.08-.23-.08-.128H9.2l-.79-.048-2.698-.073-2.339-.097-2.266-.122-.571-.121L0 11.784l.055-.352.48-.321.686.06 1.52.103 2.278.158 1.652.097 2.449.255h.389l.055-.157-.134-.098-.103-.097-2.358-1.596-2.552-1.688-1.336-.972-.724-.491-.364-.462-.158-1.008.656-.722.881.06.225.061.893.686 1.908 1.476 2.491 1.833.365.304.145-.103.019-.073-.164-.274-1.355-2.446-1.446-2.49-.644-1.032-.17-.619a2.97 2.97 0 01-.104-.729L6.283.134 6.696 0l.996.134.42.364.62 1.414 1.002 2.229 1.555 3.03.456.898.243.832.091.255h.158V9.01l.128-1.706.237-2.095.23-2.695.08-.76.376-.91.747-.492.584.28.48.685-.067.444-.286 1.851-.559 2.903-.364 1.942h.212l.243-.242.985-1.306 1.652-2.064.73-.82.85-.904.547-.431h1.033l.76 1.129-.34 1.166-1.064 1.347-.881 1.142-1.264 1.7-.79 1.36.073.11.188-.02 2.856-.606 1.543-.28 1.841-.315.833.388.091.395-.328.807-1.969.486-2.309.462-3.439.813-.042.03.049.061 1.549.146.662.036h1.622l3.02.225.79.522.474.638-.079.485-1.215.62-1.64-.389-3.829-.91-1.312-.329h-.182v.11l1.093 1.068 2.006 1.81 2.509 2.33.127.578-.322.455-.34-.049-2.205-1.657-.851-.747-1.926-1.62h-.128v.17l.444.649 2.345 3.521.122 1.08-.17.353-.608.213-.668-.122-1.374-1.925-1.415-2.167-1.143-1.943-.14.08-.674 7.254-.316.37-.729.28-.607-.461-.322-.747.322-1.476.389-1.924.315-1.53.286-1.9.17-.632-.012-.042-.14.018-1.434 1.967-2.18 2.945-1.726 1.845-.414.164-.717-.37.067-.662.401-.589 2.388-3.036 1.44-1.882.93-1.086-.006-.158h-.055L4.132 18.56l-1.13.146-.487-.456.061-.746.231-.243 1.908-1.312-.006.006z"/></symbol>
   <symbol id="logo-gpt" viewBox="0 0 24 24"><path fill="currentColor" fill-rule="evenodd" d="M9.205 8.658v-2.26c0-.19.072-.333.238-.428l4.543-2.616c.619-.357 1.356-.523 2.117-.523 2.854 0 4.662 2.212 4.662 4.566 0 .167 0 .357-.024.547l-4.71-2.759a.797.797 0 00-.856 0l-5.97 3.473zm10.609 8.8V12.06c0-.333-.143-.57-.429-.737l-5.97-3.473 1.95-1.118a.433.433 0 01.476 0l4.543 2.617c1.309.76 2.189 2.378 2.189 3.948 0 1.808-1.07 3.473-2.76 4.163zM7.802 12.703l-1.95-1.142c-.167-.095-.239-.238-.239-.428V5.899c0-2.545 1.95-4.472 4.591-4.472 1 0 1.927.333 2.712.928L8.23 5.067c-.285.166-.428.404-.428.737v6.898zM12 15.128l-2.795-1.57v-3.33L12 8.658l2.795 1.57v3.33L12 15.128zm1.796 7.23c-1 0-1.927-.332-2.712-.927l4.686-2.712c.285-.166.428-.404.428-.737v-6.898l1.974 1.142c.167.095.238.238.238.428v5.233c0 2.545-1.974 4.472-4.614 4.472zm-5.637-5.303l-4.544-2.617c-1.308-.761-2.188-2.378-2.188-3.948A4.482 4.482 0 014.21 6.327v5.423c0 .333.143.571.428.738l5.947 3.449-1.95 1.118a.432.432 0 01-.476 0zm-.262 3.9c-2.688 0-4.662-2.021-4.662-4.519 0-.19.024-.38.047-.57l4.686 2.71c.286.167.571.167.856 0l5.97-3.448v2.26c0 .19-.07.333-.237.428l-4.543 2.616c-.619.357-1.356.523-2.117.523zm5.899 2.83a5.947 5.947 0 005.827-4.756C22.287 18.339 24 15.84 24 13.296c0-1.665-.713-3.282-1.998-4.448.119-.5.19-.999.19-1.498 0-3.401-2.759-5.947-5.946-5.947-.642 0-1.26.095-1.88.31A5.962 5.962 0 0010.205 0a5.947 5.947 0 00-5.827 4.757C1.713 5.447 0 7.945 0 10.49c0 1.666.713 3.283 1.998 4.448-.119.5-.19 1-.19 1.499 0 3.401 2.759 5.946 5.946 5.946.642 0 1.26-.095 1.88-.309a5.96 5.96 0 004.162 1.713z"/></symbol>
@@ -432,6 +403,7 @@ function draw() {
 }
 
 new ResizeObserver(() => document.body.style.setProperty("--head", `${$("top").offsetHeight + 14}px`)).observe($("top"));
+
 
 function logo(name) {
   const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
