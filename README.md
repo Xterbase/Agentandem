@@ -1,5 +1,7 @@
 # Agentandem
 
+**한국어** | [English](README.en.md)
+
 Claude, GPT, Gemini, Grok과 로컬 LLM을 한 화면에서 부르고, 서로 묻고 돕게 하는 로컬 웹 보드입니다. macOS와 Windows에서 씁니다.
 
 - **main에게 지시**: 지시를 받을 에이전트(main)를 고릅니다. 언제든 바꿀 수 있습니다.
