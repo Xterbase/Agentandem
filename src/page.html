@@ -16,34 +16,70 @@
   --on-accent: light-dark(#ffffff, #14161a);
   --good: light-dark(#1c7a3d, #7fd99b);
   --bad: light-dark(#b3261e, #ff9d94);
+  /* liquid glass: light from the upper left, a bright top edge, a thin rim and a soft shadow */
+  --glass-blur: blur(22px) saturate(200%) brightness(1.06);
+  --glass:
+    radial-gradient(130% 160% at 12% -40%, light-dark(rgb(255 255 255 / .75), rgb(255 255 255 / .22)), transparent 60%),
+    linear-gradient(light-dark(rgb(255 255 255 / .55), rgb(72 72 76 / .5)), light-dark(rgb(255 255 255 / .26), rgb(28 28 30 / .4)));
+  --glass-edge:
+    inset 0 1px 0 light-dark(rgb(255 255 255 / .95), rgb(255 255 255 / .26)),
+    inset 0 -1px 0 light-dark(rgb(255 255 255 / .35), rgb(255 255 255 / .05)),
+    inset 0 0 0 .5px light-dark(rgb(255 255 255 / .55), rgb(255 255 255 / .1)),
+    inset 0 0 18px light-dark(rgb(255 255 255 / .3), transparent),
+    0 0 0 .5px light-dark(rgb(0 0 0 / .1), rgb(0 0 0 / .5)),
+    0 10px 28px light-dark(rgb(34 15 10 / .12), rgb(0 0 0 / .5)), 0 1px 3px light-dark(rgb(34 15 10 / .08), transparent);
+  /* the color that shows through it */
+  --glow:
+    radial-gradient(520px 340px at 18% 0, light-dark(rgb(236 123 85 / .22), rgb(236 123 85 / .2)), transparent 70%),
+    radial-gradient(560px 360px at 82% 0, light-dark(rgb(255 170 110 / .24), rgb(255 170 110 / .14)), transparent 70%),
+    radial-gradient(520px 320px at 50% 8%, light-dark(rgb(242 212 140 / .22), transparent), transparent 70%);
 }
 * { box-sizing: border-box; }
 [hidden] { display: none !important; }
 body {
-  margin: 0; height: 100dvh; display: grid; grid-template: auto minmax(0, 1fr) / 220px minmax(0, 1fr) clamp(260px, var(--panel, 340px), max(260px, 100vw - 580px));
-  background: var(--bg); color: var(--text); font: 15px/1.6 system-ui, sans-serif;
+  margin: 0; height: 100dvh; display: grid; grid-template: minmax(0, 1fr) / 220px minmax(0, 1fr) clamp(260px, var(--panel, 340px), max(260px, 100vw - 580px));
+  background: var(--glow) no-repeat fixed var(--bg); color: var(--text); font: 15px/1.6 system-ui, sans-serif;
 }
 button, select, textarea { font: inherit; color: inherit; }
 button, select { background: var(--bg); border: 1px solid var(--line); border-radius: 8px; padding: 5px 12px; }
 button { cursor: pointer; }
 button:disabled { opacity: .5; cursor: default; }
 :focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
-header {
-  grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: 6px 20px; align-items: center;
-  padding: 10px 16px; border-bottom: 1px solid var(--line);
+header { display: flex; gap: 6px 20px; align-items: center; padding: 10px 16px; border-bottom: 1px solid var(--line); }
+/* it floats: the conversation and the session list scroll under it, and --head keeps their start clear of it */
+#top {
+  position: fixed; z-index: 2; inset: calc(var(--notice, 0px) + 10px) 10px auto; padding: 8px 12px 8px 18px; border: 0; line-height: 1.35;
 }
-header h1 { font-size: 16px; margin: 0; }
-#where { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin-right: auto; min-width: 0; }
-#project { color: var(--dim); font-size: 13px; overflow-wrap: anywhere; }
-#folder { max-width: 340px; }
-#agents { display: flex; flex-wrap: wrap; gap: 6px 18px; border: 0; margin: 0; padding: 0; }
-#agents label { display: flex; gap: 5px; align-items: center; }
-#agents > span { display: flex; gap: 6px; align-items: center; }
-#agents select { font-size: 13px; padding: 2px 6px; max-width: 150px; }
+#top::before, #top::after { content: ""; position: absolute; z-index: -1; }
+#top::after { inset: 0; border-radius: 24px; background: var(--glass); box-shadow: var(--glass-edge); }
+/* larger than the bar and cut to its shape, so that the blur is as strong at the rim as in the middle */
+#top::before {
+  inset: -60px; clip-path: inset(60px round 24px);
+  -webkit-backdrop-filter: var(--glass-blur); backdrop-filter: var(--glass-blur);
+}
+/* what scrolls past the bar fades out instead of showing above it */
+body::before { content: ""; position: fixed; z-index: 1; inset: var(--notice, 0px) 0 auto; height: 28px; pointer-events: none; background: linear-gradient(color-mix(in srgb, var(--bg) 94%, transparent) 10px, transparent); }
+#top h1 { font-size: 16px; margin: 0; }
+#top select, #top button { background: light-dark(rgb(255 255 255 / .6), rgb(255 255 255 / .1)); border-color: light-dark(rgb(0 0 0 / .12), rgb(255 255 255 / .14)); }
+#top select { font-size: 13px; line-height: 1.35; padding: 2px 6px; }
+#top option { background: var(--bg); }
+#title { flex: 1 1 180px; min-width: 0; }
+#where { display: flex; gap: 6px; align-items: center; }
+#project { color: var(--dim); font-size: 13px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+#folder { min-width: 0; max-width: 340px; }
+#pick { flex: none; font-size: 13px; padding: 1px 10px; }
+#agents { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px 22px; border: 0; margin: 0; padding: 0; min-width: 0; }
+#agents > span { display: flex; gap: 8px; align-items: center; }
+#agents label { display: grid; grid-template-columns: auto auto; gap: 0 6px; align-items: center; }
+#agents small { grid-column: 2; font-size: 12px; }
 #agents .missing { color: var(--dim); }
-nav, aside { background: var(--side); }
-nav { overflow-y: auto; padding: 12px; border-right: 1px solid var(--line); }
-aside { position: relative; display: flex; flex-direction: column; min-height: 0; border-left: 1px solid var(--line); }
+.set { display: grid; gap: 4px; }
+.set select { width: 100%; max-width: 150px; }
+#lead { display: grid; gap: 4px; font-size: 13px; }
+#gear { display: flex; flex: none; padding: 7px; border-radius: 50%; }
+nav, aside { background: color-mix(in srgb, var(--side) 70%, transparent); }
+nav { overflow-y: auto; padding: calc(var(--head) + 12px) 12px 12px; scroll-padding-top: var(--head); border-right: 1px solid var(--line); }
+aside { position: relative; display: flex; flex-direction: column; min-height: 0; padding-top: var(--head); border-left: 1px solid var(--line); }
 #edge { position: absolute; z-index: 1; inset: 0 auto 0 -5px; width: 9px; cursor: col-resize; touch-action: none; }
 #edge::after { content: ""; position: absolute; inset: 0 3px; }
 #edge:hover::after, #edge.moving::after, #edge:focus-visible::after { background: var(--accent); }
@@ -67,7 +103,7 @@ h2, h3 { font-size: 13px; color: var(--dim); font-weight: 600; margin: 12px 0 6p
 #sessions button:hover { border-color: var(--line); }
 #sessions [aria-current] { background: var(--bg); border-color: var(--line); font-weight: 600; }
 main { display: flex; flex-direction: column; min-height: 0; }
-#talk { flex: 1; overflow-y: auto; padding: 20px max(20px, calc(50% - 360px)); }
+#talk { flex: 1; overflow-y: auto; padding: calc(var(--head) + 20px) max(20px, calc(50% - 360px)) 20px; scroll-padding-top: var(--head); }
 .message { margin: 0 0 18px; }
 .message .who { font-size: 13px; color: var(--dim); }
 .message .body { white-space: pre-wrap; overflow-wrap: anywhere; }
@@ -86,8 +122,6 @@ textarea { flex: 1; border: 0; outline: 0; background: none; resize: none; max-h
 #text:focus-visible { outline: 0; }  /* the form shows the focus */
 #send, #stop { background: var(--accent); border-color: var(--accent); color: var(--on-accent); padding: 8px; }
 #send svg, #stop svg { display: block; }
-header { position: relative; padding-right: 72px; }
-#gear { display: flex; padding: 5px 8px; position: absolute; top: 12px; right: 16px; }
 dialog { width: min(560px, calc(100vw - 32px)); background: var(--bg); color: var(--text); border: 1px solid var(--line); border-radius: 14px; padding: 20px; }
 dialog::backdrop { background: rgb(0 0 0 / .45); }
 dialog h2 { font-size: 17px; color: inherit; margin: 0; }
@@ -152,15 +186,21 @@ button.event:hover, .event[aria-pressed="true"] { background: var(--c); color: #
 #detail button { position: absolute; top: 8px; right: 10px; padding: 4px; border: 0; background: none; }
 #wide { width: calc(100vw - 48px); max-width: 1600px; height: calc(100dvh - 48px); max-height: none; padding: 0; overflow: hidden; }
 #wide[open] { display: flex; flex-direction: column; }
-#wide header { position: static; padding: 8px 12px 8px 16px; flex-wrap: nowrap; }
+#wide header { padding: 8px 12px 8px 16px; }
 #wide h2 { font-size: 15px; }
 #graph-wide { flex: 1; min-height: 0; }
 @keyframes flow { to { stroke-dashoffset: -36; } }
 @keyframes live { 50% { box-shadow: 0 0 0 7px color-mix(in srgb, var(--c) 25%, transparent), 0 0 22px var(--c); } }
 @media (prefers-reduced-motion: reduce) { #graph .flow, .event.live { animation: none; } }
 .actions { display: flex; justify-content: flex-end; gap: 8px; }
+@media (prefers-reduced-transparency: reduce), (prefers-contrast: more) {
+  :root { --glass: var(--bg); --glass-blur: none; --glow: none; }
+}
 @media (max-width: 900px) {
-  body { height: auto; min-height: 100dvh; grid-template: none / minmax(0, 1fr); }
+  body { height: auto; min-height: 100dvh; grid-template: none / minmax(0, 1fr); --head: 0px !important; }
+  #top { position: sticky; inset: 0 auto auto; margin: 8px; flex-wrap: wrap; }
+  #top::before { inset: -60px -8px; clip-path: inset(60px 8px round 24px); }
+  #agents { order: 1; flex: 1 1 100%; justify-content: flex-start; }
   nav, aside { border: 0; border-bottom: 1px solid var(--line); max-height: 40vh; }
   aside { height: 70vh; max-height: none; }
   #edge { display: none; }
@@ -168,15 +208,17 @@ button.event:hover, .event[aria-pressed="true"] { background: var(--c); color: #
 </style>
 </head>
 <body>
-<header>
-  <h1>Agentandem</h1>
-  <div id="where">
-    <span id="project"></span>
-    <select id="folder" aria-label="새 세션의 프로젝트 폴더"></select>
-    <button id="pick" type="button">폴더 선택</button>
+<header id="top">
+  <div id="title">
+    <h1>Agentandem</h1>
+    <div id="where">
+      <span id="project"></span>
+      <select id="folder" aria-label="새 세션의 프로젝트 폴더"></select>
+      <button id="pick" type="button">폴더 선택</button>
+    </div>
   </div>
   <fieldset id="agents" aria-label="함께 일할 에이전트"></fieldset>
-  <label>main <select id="main"></select></label>
+  <label id="lead">main <select id="main"></select></label>
   <button id="gear" type="button" aria-label="설정" title="설정">
     <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M12 2v3m0 14v3M2 12h3m14 0h3M4.9 4.9l2.2 2.2m9.8 9.8 2.2 2.2m0-14.2-2.2 2.2m-9.8 9.8-2.2 2.2"/><circle cx="12" cy="12" r="7"/></svg>
   </button>
@@ -309,7 +351,7 @@ function draw() {
   const on = agents.filter(agent => agent.on);
 
   $("project").hidden = !now;
-  $("project").textContent = now?.project ?? "";
+  $("project").textContent = $("project").title = now?.project ?? "";
   $("folder").hidden = !!now || !state.folders.length;
   $("pick").hidden = !!now;
   const folderKey = JSON.stringify([state.folders.map(item => item.path), folder]);
@@ -331,12 +373,14 @@ function draw() {
       box.value = agent.name;
       box.onchange = team;
       const line = node("label", agent.status === "ready" ? "" : "missing");
-      line.append(box, label(agent.name) + (["ready", "checking"].includes(agent.status) ? "" : ` (${STATUS[agent.status]})`));
+      line.append(box, label(agent.name));
+      if (!["ready", "checking"].includes(agent.status)) line.append(node("small", "", STATUS[agent.status]));
       const group = node("span");
       group.append(line);
       if (agent.on) {
         const set = chosen.agents[agent.name];
-        group.append(...["model", "effort"].map(kind => {
+        const lists = node("div", "set");
+        lists.append(...["model", "effort"].map(kind => {
           const values = kind === "model" ? agent.models : agent.efforts;
           const list = node("select");
           list.dataset.kind = kind;
@@ -350,6 +394,7 @@ function draw() {
           list.onchange = team;
           return list;
         }));
+        group.append(lists);
       }
       return group;
     }));
@@ -387,6 +432,8 @@ function draw() {
   $("status").textContent = busy
     ? `${label(busy.agent)} 작업 중 · ${Math.floor(busy.seconds / 60)}분 ${busy.seconds % 60}초` : "";
 }
+
+new ResizeObserver(() => document.body.style.setProperty("--head", `${$("top").offsetHeight + 14}px`)).observe($("top"));
 
 function logo(name) {
   const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
