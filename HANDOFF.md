@@ -12,15 +12,15 @@
 - 목록은 Claude, GPT, Gemini, Grok, 맨 아래 로컬 LLM입니다.
 - `</>` 버튼으로 에이전트 사이의 원문을 보는 기능은 나중 일입니다.
 
-## 확인한 것 (따로 적지 않으면 macOS)
+## 확인한 것 (macOS)
 
-- GitHub Actions에서 macOS와 Windows 모두 가짜 에이전트 테스트, clippy, fmt 통과.
+- 가짜 에이전트 테스트 17개, clippy, fmt 통과.
 - 로컬 LLM을 보드에서 실제로 실행: 파일 만들기, 대화 이어가기, 폴더 밖 쓰기 차단.
 - 톱니바퀴 화면, `install.sh`(로컬 파일로 대신해서 시험).
 
 ## 확인하지 못한 것
 
-- 실제 Windows PC에서의 화면과 실행, `install.ps1`, 릴리스 워크플로.
+- Windows에서 화면과 실제 에이전트, `install.ps1`, 릴리스 워크플로. (GitHub의 Windows x64에서 빌드, clippy, 가짜 에이전트 테스트는 통과했습니다.)
 - 실제 `.shareboard` 기록을 옮겨 오는 것(테스트로만 확인).
 - 이 버전의 보드에서 Claude와 Grok 실제 실행. GPT와 Gemini는 로그인한 실행 자체를 못 해 봤습니다.
 - `연결` 버튼의 실제 설치부터 로그인까지. LM Studio.
