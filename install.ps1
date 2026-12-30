@@ -1,12 +1,12 @@
-# Installs or updates agentar on Windows: puts one program in %LOCALAPPDATA%\agentar.
+# Installs or updates agentandem on Windows: puts one program in %LOCALAPPDATA%\agentandem.
 & {
     $ErrorActionPreference = 'Stop'
     $ProgressPreference = 'SilentlyContinue'  # the progress bar makes downloads very slow in Windows PowerShell
-    $base = 'https://github.com/Xterbase/Agentar/releases/latest/download'
-    $name = 'agentar-windows-x86_64.exe'
-    $folder = Join-Path $env:LOCALAPPDATA 'agentar'
-    $new = Join-Path $folder 'agentar.new.exe'
-    $program = Join-Path $folder 'agentar.exe'
+    $base = 'https://github.com/Xterbase/Agentandem/releases/latest/download'
+    $name = 'agentandem-windows-x86_64.exe'
+    $folder = Join-Path $env:LOCALAPPDATA 'agentandem'
+    $new = Join-Path $folder 'agentandem.new.exe'
+    $program = Join-Path $folder 'agentandem.exe'
 
     New-Item -ItemType Directory -Force $folder | Out-Null
     Invoke-WebRequest -UseBasicParsing "$base/$name" -OutFile $new
@@ -17,12 +17,12 @@
         Remove-Item $new
         throw 'The download is damaged.'
     }
-    try { Move-Item -Force $new $program } catch { throw 'agentar is running. Stop it with Ctrl-C and try again.' }
+    try { Move-Item -Force $new $program } catch { throw 'agentandem is running. Stop it with Ctrl-C and try again.' }
 
     $path = [Environment]::GetEnvironmentVariable('Path', 'User')
     if (($path -split ';') -notcontains $folder) {
         [Environment]::SetEnvironmentVariable('Path', (@($path, $folder) | Where-Object { $_ }) -join ';', 'User')
     }
     if (($env:Path -split ';') -notcontains $folder) { $env:Path += ";$folder" }
-    Write-Host "Installed $(& $program --version). Run: agentar show"
+    Write-Host "Installed $(& $program --version). Run: agentandem show"
 }

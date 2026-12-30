@@ -17,7 +17,7 @@ use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
 pub type Res<T> = Result<T, Box<dyn Error + Send + Sync>>;
 
 const USER: &str = "user";
-const BOARD: &str = "agentar";
+const BOARD: &str = "agentandem";
 pub const MAX_ASKS: usize = 8; // agent-to-agent requests per instruction
 const TURN: Duration = Duration::from_secs(30 * 60);
 const INSTALL: Duration = Duration::from_secs(10 * 60);
@@ -50,7 +50,7 @@ UPDATE projects SET agents = replace(agents, '\"qwen\"', '\"local\"'), main = re
 
 /// The board was called shareboard. Copy its records, so its sessions go on here and the old ones stay as they were.
 pub fn adopt(old: &Path, home: &Path) -> Res<()> {
-    let (from, to) = (old.join("shareboard.db"), home.join("agentar.db"));
+    let (from, to) = (old.join("shareboard.db"), home.join("agentandem.db"));
     if to.exists() || !from.is_file() {
         return Ok(());
     }
@@ -63,7 +63,7 @@ pub fn adopt(old: &Path, home: &Path) -> Res<()> {
         Err(TryLockError::Error(error)) => return Err(error.into()),
     }
     // under another name until it is whole, so a copy that was cut off is made again
-    let copy = home.join("agentar.db.new");
+    let copy = home.join("agentandem.db.new");
     if copy.exists() {
         fs::remove_file(&copy)?;
     }
@@ -173,7 +173,7 @@ impl State {
 
 impl Board {
     pub fn new(home: &Path, path: OsString) -> Res<Board> {
-        let db = Connection::open(home.join("agentar.db"))?;
+        let db = Connection::open(home.join("agentandem.db"))?;
         db.busy_timeout(Duration::from_secs(30))?;
         db.execute_batch(SCHEMA)?;
         db.execute_batch(RENAME)?;
@@ -194,7 +194,7 @@ impl Board {
             .query_map([USER], |row| row.get(0))?
             .collect::<Result<_, _>>()?;
         for session in cut_off {
-            state.tell(session, "notice", "agentar가 꺼져서 작업이 중단되었습니다.")?;
+            state.tell(session, "notice", "agentandem이 꺼져서 작업이 중단되었습니다.")?;
         }
         Ok(Board { state: Mutex::new(state), home: home.into(), path })
     }
@@ -460,7 +460,7 @@ impl Board {
         thread::spawn(move || {
             let _done = Done(&board, session);
             if let Err(error) = board.relay(&run, first) {
-                let _ = board.lock().tell(session, "error", &format!("agentar 내부 오류: {error}"));
+                let _ = board.lock().tell(session, "error", &format!("agentandem 내부 오류: {error}"));
             }
         });
         Ok(session)
@@ -650,7 +650,7 @@ fn prompt(
     message: &str,
 ) -> String {
     let mut parts = vec![
-        format!("You are {agent}, one of several coding agents working in this project folder through agentar."),
+        format!("You are {agent}, one of several coding agents working in this project folder through agentandem."),
         "The agents are colleagues with equal standing. Anyone may ask, suggest, object or decline with a reason."
             .into(),
         format!(

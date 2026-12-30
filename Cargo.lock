@@ -3,7 +3,7 @@
 version = 4
 
 [[package]]
-name = "agentar"
+name = "agentandem"
 version = "0.1.0"
 dependencies = [
  "ctrlc",

@@ -1,4 +1,4 @@
-# Agentar
+# Agentandem
 
 Claude, GPT, Gemini, Grok과 로컬 LLM을 한 화면에서 부르고, 서로 묻고 돕게 하는 로컬 웹 보드입니다. macOS와 Windows에서 씁니다.
 
@@ -14,14 +14,14 @@ Claude, GPT, Gemini, Grok과 로컬 LLM을 한 화면에서 부르고, 서로 �
 **1. 터미널에 직접 입력**
 
 ```bash
-curl -fsSL https://raw.githubusercontent.com/Xterbase/Agentar/main/install.sh | sh
+curl -fsSL https://raw.githubusercontent.com/Xterbase/Agentandem/main/install.sh | sh
 ```
 
 **2. AI에게 시키기** (Claude Code 등에 붙여 넣으세요)
 
 ```text
-https://github.com/Xterbase/Agentar 의 install.sh를 읽고 내 Mac에 agentar를 설치해 줘.
-설치가 끝나면 `agentar --version`으로 확인하고, 실행 방법을 알려 줘.
+https://github.com/Xterbase/Agentandem 의 install.sh를 읽고 내 Mac에 agentandem을 설치해 줘.
+설치가 끝나면 `agentandem --version`으로 확인하고, 실행 방법을 알려 줘.
 ```
 
 ### Windows
@@ -29,22 +29,22 @@ https://github.com/Xterbase/Agentar 의 install.sh를 읽고 내 Mac에 agentar�
 **1. PowerShell에 직접 입력**
 
 ```powershell
-irm https://raw.githubusercontent.com/Xterbase/Agentar/main/install.ps1 | iex
+irm https://raw.githubusercontent.com/Xterbase/Agentandem/main/install.ps1 | iex
 ```
 
 **2. AI에게 시키기** (Claude Code 등에 붙여 넣으세요)
 
 ```text
-https://github.com/Xterbase/Agentar 의 install.ps1을 읽고 내 Windows에 agentar를 설치해 줘.
-설치가 끝나면 `agentar --version`으로 확인하고, 실행 방법을 알려 줘.
+https://github.com/Xterbase/Agentandem 의 install.ps1을 읽고 내 Windows에 agentandem을 설치해 줘.
+설치가 끝나면 `agentandem --version`으로 확인하고, 실행 방법을 알려 줘.
 ```
 
-업데이트할 때는 agentar를 끄고 같은 명령을 다시 실행합니다.
+업데이트할 때는 agentandem을 끄고 같은 명령을 다시 실행합니다.
 
 ## 시작하기
 
 ```bash
-agentar show
+agentandem show
 ```
 
 1. 브라우저가 열립니다. 어느 폴더에서 실행해도 되고, 프로젝트 폴더에서 실행하면 그 폴더가 먼저 열립니다.
@@ -96,15 +96,15 @@ Claude와 Grok은 Windows에서 쓰기 샌드박스를 지원하지 않습니다
 ## 동작 방식
 
 - 한 폴더에서는 에이전트가 한 번에 하나씩 일합니다. 다른 폴더의 작업은 동시에 돌릴 수 있습니다.
-- 에이전트가 답에 `TO grok: ...`처럼 쓰면 agentar가 그 동료에게 전달하고, 답을 돌려줍니다.
+- 에이전트가 답에 `TO grok: ...`처럼 쓰면 agentandem이 그 동료에게 전달하고, 답을 돌려줍니다.
 - 지시 하나에 에이전트끼리의 요청은 8번까지, 한 차례는 30분까지입니다.
-- 기록은 홈 폴더의 `.agentar/agentar.db`에 저장됩니다. 예전 이름인 shareboard의 기록(`.shareboard`)이 있으면 처음 켤 때 복사해 와서 이어집니다. 각 CLI의 대화는 그 CLI가 따로 저장합니다.
+- 기록은 홈 폴더의 `.agentandem/agentandem.db`에 저장됩니다. 예전 이름인 shareboard의 기록(`.shareboard`)이 있으면 처음 켤 때 복사해 와서 이어집니다. 각 CLI의 대화는 그 CLI가 따로 저장합니다.
 
 ## 삭제
 
-- macOS: `~/.local/bin/agentar`를 지웁니다.
-- Windows: `%LOCALAPPDATA%\agentar` 폴더를 지웁니다.
-- 기록까지 지우려면 홈 폴더의 `.agentar`를 지웁니다. 예전 이름의 `.shareboard`가 있으면 함께 지웁니다.
+- macOS: `~/.local/bin/agentandem`을 지웁니다.
+- Windows: `%LOCALAPPDATA%\agentandem` 폴더를 지웁니다.
+- 기록까지 지우려면 홈 폴더의 `.agentandem`을 지웁니다. 예전 이름의 `.shareboard`가 있으면 함께 지웁니다.
 
 ## 개발
 

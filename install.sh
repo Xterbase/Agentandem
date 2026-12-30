@@ -1,10 +1,10 @@
 #!/bin/sh
-# Installs or updates agentar on macOS: puts one program in ~/.local/bin.
+# Installs or updates agentandem on macOS: puts one program in ~/.local/bin.
 set -eu
 
-base=https://github.com/Xterbase/Agentar/releases/latest/download
+base=https://github.com/Xterbase/Agentandem/releases/latest/download
 [ "$(uname -s)" = Darwin ] || { echo "macOS 전용입니다. Windows는 install.ps1을 쓰세요." >&2; exit 1; }
-name=agentar-macos-$(uname -m)
+name=agentandem-macos-$(uname -m)
 bin=$HOME/.local/bin
 work=$(mktemp -d)
 trap 'rm -rf "$work"' EXIT
@@ -15,15 +15,15 @@ curl -fsSL "$base/$name.sha256" -o "$work/$name.sha256"
 
 mkdir -p "$bin"
 chmod 755 "$work/$name"
-mv -f "$work/$name" "$bin/agentar"
-echo "설치했습니다: $("$bin/agentar" --version)"
+mv -f "$work/$name" "$bin/agentandem"
+echo "설치했습니다: $("$bin/agentandem" --version)"
 
 case ":$PATH:" in
-  *":$bin:"*) echo "실행: agentar show" ;;
+  *":$bin:"*) echo "실행: agentandem show" ;;
   *)
     case "${SHELL:-}" in */bash) profile=$HOME/.bash_profile ;; *) profile=$HOME/.zprofile ;; esac
     line='export PATH="$HOME/.local/bin:$PATH"'
     grep -qxF "$line" "$profile" 2>/dev/null || printf '\n%s\n' "$line" >> "$profile"
-    echo "$profile 에 PATH를 추가했습니다. 터미널을 새로 열고 실행하세요: agentar show"
+    echo "$profile 에 PATH를 추가했습니다. 터미널을 새로 열고 실행하세요: agentandem show"
     ;;
 esac

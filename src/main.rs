@@ -1,4 +1,4 @@
-//! agentar: a local web board where several coding agents work together as peers.
+//! agentandem: a local web board where several coding agents work together as peers.
 mod agents;
 mod board;
 mod server;
@@ -17,10 +17,10 @@ fn main() {
         ["show"] => show(true),
         ["show", "--no-open"] => show(false),
         ["--version" | "-V"] => {
-            println!("agentar {}", env!("CARGO_PKG_VERSION"));
+            println!("agentandem {}", env!("CARGO_PKG_VERSION"));
             Ok(())
         }
-        _ => Err("사용법: agentar show [--no-open]".into()),
+        _ => Err("사용법: agentandem show [--no-open]".into()),
     };
     if let Err(error) = done {
         eprintln!("{error}");
@@ -29,11 +29,11 @@ fn main() {
 }
 
 fn show(open: bool) -> Res<()> {
-    let (home, old) = match env::var_os("AGENTAR_HOME") {
+    let (home, old) = match env::var_os("AGENTANDEM_HOME") {
         Some(home) => (home.into(), None),
         None => {
             let user = env::home_dir().ok_or("홈 폴더를 찾을 수 없습니다.")?;
-            (user.join(".agentar"), Some(user.join(".shareboard")))
+            (user.join(".agentandem"), Some(user.join(".shareboard")))
         }
     };
     fs::create_dir_all(&home)?;
@@ -76,7 +76,7 @@ fn show(open: bool) -> Res<()> {
     let port = http.server_addr().to_ip().ok_or("no port")?.port();
     let url = format!("http://127.0.0.1:{port}/#{token}"); // after '#', the token never leaves the browser in a URL
     fs::write(address, &url)?;
-    println!("agentar: {url}{start}\n끝내려면 Ctrl-C를 누르세요.");
+    println!("agentandem: {url}{start}\n끝내려면 Ctrl-C를 누르세요.");
     if open {
         browse(&(url + &start));
     }
