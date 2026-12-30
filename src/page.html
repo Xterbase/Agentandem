@@ -147,9 +147,7 @@ dialog p { color: var(--dim); font-size: 13px; }
 #graph .halo { stroke-width: 26; opacity: .07; }
 #graph .glow { stroke-width: 9; opacity: .2; }
 #graph .thread { stroke-width: 1; opacity: .6; }
-#graph .fade { opacity: .3; }
 #graph .core { stroke-width: 2.2; }
-#graph .ahead { stroke-width: 1.5; opacity: .3; stroke-dasharray: 2 9; }
 #graph .link { stroke-width: 1.2; opacity: .45; stroke-dasharray: 1 6; }
 #graph .flow { stroke: #fff; stroke-width: 2.5; stroke-dasharray: 10 26; animation: flow 1.1s linear infinite; }
 #graph, .of-user { --c: #ffc46b; }
@@ -468,14 +466,12 @@ function plan(messages, busy) {
     const known = message.sender in COLORED;
     const branch = join(known ? message.sender : messages[row - 1]?.recipient ?? message.sender);
     branch.to = row;
-    branch.asks = message.kind === "ask";   // still waiting for that answer, as far as is known now
-    if (!known) for (const one of team.values()) one.cut = one === branch || one.asks;
     events.push({message, row, side: branch.side, branch});
   });
   const rows = messages.length + (busy ? 1 : 0);
   const live = busy && {agent: busy.agent, row: rows - 1, branch: join(busy.agent)};
   if (live) Object.assign(live, {side: live.branch.side, since: live.branch.to});
-  if (live) for (const one of team.values()) if (one === live.branch || one.asks) Object.assign(one, {to: live.row, open: true});
+  if (live) live.branch.to = live.row;
   return {events, branches, live, rows};
 }
 
@@ -517,14 +513,14 @@ function drawGraph() {
   const lines = document.createElementNS("http://www.w3.org/2000/svg", "svg");
   lines.setAttribute("class", "lines");
   lines.setAttribute("aria-hidden", "true");
-  const line = (name, from, to, off, spread = 0, turn = 0, fan = 0) => {
+  const line = (name, from, to, off, spread = 0, turn = 0) => {
     const count = Math.max(2, Math.ceil((to - from) * step / 9));
     let d = "";
     for (let i = 0; i <= count; i++) {
       const row = from + (to - from) * i / count, time = at(row);
       // the threads meet at every message and loosen in between
       const loose = spread * Math.abs(Math.sin(Math.PI * row)) * Math.sin(time / (31 + 7 * turn) + 2.1 * turn);
-      d += (i ? "L" : "M") + place(time, off(row) + loose + fan * ((row - from) / (to - from)) ** 1.6).map(value => value.toFixed(1)).join(" ");
+      d += (i ? "L" : "M") + place(time, off(row) + loose).map(value => value.toFixed(1)).join(" ");
     }
     const path = document.createElementNS("http://www.w3.org/2000/svg", "path");
     path.setAttribute("class", name);
@@ -537,17 +533,10 @@ function drawGraph() {
     line(`core ${name}`, from, to, off);
   };
   const main = () => 0;
-  const start = -pad / step, now = rows ? rows - 1 : start, end = (whole - pad) / step;
-  line("ahead of-user", now, end, main);
-  if (rows) strand("of-user", start, now, main, 5, 11);
-  for (const branch of branches) {
-    const off = offset(branch), name = `of-${branch.agent}`;
-    strand(name, branch.from, branch.to, off, 4, 8);
-    // an answered branch goes on by itself: its threads spread out and fade
-    if (!branch.cut && !branch.open) for (const turn of [-.35, -.18, -.05, .04, .1]) {   // mostly inwards, the text is outside
-      for (const part of [.3, .5, .8]) line(`thread fade ${name}`, branch.to, branch.to + part, off, 0, 0, branch.side * turn * Math.max(gap, 50) * (part / .8) ** 1.6);
-    }
-  }
+  // the main line ends at the latest request, and a branch at its latest message
+  const latest = events.findLast(event => !event.branch);
+  if (latest) strand("of-user", -pad / step, latest.row, main, 5, 11);
+  for (const branch of branches) strand(`of-${branch.agent}`, branch.from, branch.to, offset(branch), 4, 8);
   // who asked whom: from the question to the answer
   for (const [index, {message, row, branch}] of events.entries()) {
     const next = events[index + 1] ?? live;
