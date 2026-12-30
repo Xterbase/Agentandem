@@ -1,4 +1,4 @@
-//! shareboard: a local web board where several coding agents work together as peers.
+//! agentar: a local web board where several coding agents work together as peers.
 mod agents;
 mod board;
 mod server;
@@ -17,10 +17,10 @@ fn main() {
         ["show"] => show(true),
         ["show", "--no-open"] => show(false),
         ["--version" | "-V"] => {
-            println!("shareboard {}", env!("CARGO_PKG_VERSION"));
+            println!("agentar {}", env!("CARGO_PKG_VERSION"));
             Ok(())
         }
-        _ => Err("사용법: shareboard show [--no-open]".into()),
+        _ => Err("사용법: agentar show [--no-open]".into()),
     };
     if let Err(error) = done {
         eprintln!("{error}");
@@ -29,9 +29,12 @@ fn main() {
 }
 
 fn show(open: bool) -> Res<()> {
-    let home = match env::var_os("SHAREBOARD_HOME") {
-        Some(home) => home.into(),
-        None => env::home_dir().ok_or("홈 폴더를 찾을 수 없습니다.")?.join(".shareboard"),
+    let (home, old) = match env::var_os("AGENTAR_HOME") {
+        Some(home) => (home.into(), None),
+        None => {
+            let user = env::home_dir().ok_or("홈 폴더를 찾을 수 없습니다.")?;
+            (user.join(".agentar"), Some(user.join(".shareboard")))
+        }
     };
     fs::create_dir_all(&home)?;
     #[cfg(unix)]
@@ -57,6 +60,9 @@ fn show(open: bool) -> Res<()> {
         Err(TryLockError::Error(error)) => return Err(error.into()),
     }
 
+    if let Some(old) = old {
+        board::adopt(&old, &home)?;
+    }
     let board = Arc::new(Board::new(&home, agents::search_path())?);
     let checker = board.clone();
     thread::spawn(move || checker.check_all()); // takes seconds, so the page opens without waiting for it
@@ -70,7 +76,7 @@ fn show(open: bool) -> Res<()> {
     let port = http.server_addr().to_ip().ok_or("no port")?.port();
     let url = format!("http://127.0.0.1:{port}/#{token}"); // after '#', the token never leaves the browser in a URL
     fs::write(address, &url)?;
-    println!("shareboard: {url}{start}\n끝내려면 Ctrl-C를 누르세요.");
+    println!("agentar: {url}{start}\n끝내려면 Ctrl-C를 누르세요.");
     if open {
         browse(&(url + &start));
     }

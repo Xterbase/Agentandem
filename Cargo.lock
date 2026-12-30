@@ -3,6 +3,17 @@
 version = 4
 
 [[package]]
+name = "agentar"
+version = "0.1.0"
+dependencies = [
+ "ctrlc",
+ "getrandom",
+ "rusqlite",
+ "serde_json",
+ "tiny_http",
+]
+
+[[package]]
 name = "ascii"
 version = "1.1.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -289,17 +300,6 @@ dependencies = [
  "serde",
  "serde_core",
  "zmij",
-]
-
-[[package]]
-name = "shareboard"
-version = "0.1.0"
-dependencies = [
- "ctrlc",
- "getrandom",
- "rusqlite",
- "serde_json",
- "tiny_http",
 ]
 
 [[package]]

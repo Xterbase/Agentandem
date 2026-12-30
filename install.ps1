@@ -1,12 +1,12 @@
-# Installs or updates shareboard on Windows: puts one program in %LOCALAPPDATA%\shareboard.
+# Installs or updates agentar on Windows: puts one program in %LOCALAPPDATA%\agentar.
 & {
     $ErrorActionPreference = 'Stop'
     $ProgressPreference = 'SilentlyContinue'  # the progress bar makes downloads very slow in Windows PowerShell
-    $base = 'https://github.com/Xterbase/shareboard/releases/latest/download'
-    $name = 'shareboard-windows-x86_64.exe'
-    $folder = Join-Path $env:LOCALAPPDATA 'shareboard'
-    $new = Join-Path $folder 'shareboard.new.exe'
-    $program = Join-Path $folder 'shareboard.exe'
+    $base = 'https://github.com/Xterbase/Agentar/releases/latest/download'
+    $name = 'agentar-windows-x86_64.exe'
+    $folder = Join-Path $env:LOCALAPPDATA 'agentar'
+    $new = Join-Path $folder 'agentar.new.exe'
+    $program = Join-Path $folder 'agentar.exe'
 
     New-Item -ItemType Directory -Force $folder | Out-Null
     Invoke-WebRequest -UseBasicParsing "$base/$name" -OutFile $new
@@ -17,12 +17,12 @@
         Remove-Item $new
         throw 'The download is damaged.'
     }
-    try { Move-Item -Force $new $program } catch { throw 'shareboard is running. Stop it with Ctrl-C and try again.' }
+    try { Move-Item -Force $new $program } catch { throw 'agentar is running. Stop it with Ctrl-C and try again.' }
 
     $path = [Environment]::GetEnvironmentVariable('Path', 'User')
     if (($path -split ';') -notcontains $folder) {
         [Environment]::SetEnvironmentVariable('Path', (@($path, $folder) | Where-Object { $_ }) -join ';', 'User')
     }
     if (($env:Path -split ';') -notcontains $folder) { $env:Path += ";$folder" }
-    Write-Host "Installed $(& $program --version). Run: shareboard show"
+    Write-Host "Installed $(& $program --version). Run: agentar show"
 }

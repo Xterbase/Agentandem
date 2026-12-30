@@ -6,6 +6,7 @@ use std::collections::HashMap;
 use std::env;
 use std::error::Error;
 use std::ffi::OsString;
+use std::fs::{self, File, TryLockError};
 use std::path::{Path, PathBuf};
 use std::process::Command;
 use std::sync::atomic::{AtomicBool, Ordering};
@@ -16,7 +17,7 @@ use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
 pub type Res<T> = Result<T, Box<dyn Error + Send + Sync>>;
 
 const USER: &str = "user";
-const BOARD: &str = "shareboard";
+const BOARD: &str = "agentar";
 pub const MAX_ASKS: usize = 8; // agent-to-agent requests per instruction
 const TURN: Duration = Duration::from_secs(30 * 60);
 const INSTALL: Duration = Duration::from_secs(10 * 60);
@@ -46,6 +47,34 @@ const RENAME: &str = "
 UPDATE sessions SET agents = replace(agents, '\"qwen\"', '\"local\"'), main = replace(main, 'qwen', 'local');
 UPDATE projects SET agents = replace(agents, '\"qwen\"', '\"local\"'), main = replace(main, 'qwen', 'local');
 ";
+
+/// The board was called shareboard. Copy its records, so its sessions go on here and the old ones stay as they were.
+pub fn adopt(old: &Path, home: &Path) -> Res<()> {
+    let (from, to) = (old.join("shareboard.db"), home.join("agentar.db"));
+    if to.exists() || !from.is_file() {
+        return Ok(());
+    }
+    let lock = File::options().create(true).append(true).open(old.join("board.lock"))?;
+    match lock.try_lock() {
+        Ok(()) => {}
+        Err(TryLockError::WouldBlock) => {
+            return Err("예전 이름의 shareboard가 켜져 있습니다. 먼저 끄고 다시 실행해 주세요.".into());
+        }
+        Err(TryLockError::Error(error)) => return Err(error.into()),
+    }
+    // under another name until it is whole, so a copy that was cut off is made again
+    let copy = home.join("agentar.db.new");
+    if copy.exists() {
+        fs::remove_file(&copy)?;
+    }
+    let path = copy.to_str().ok_or("폴더 이름을 읽을 수 없습니다.")?;
+    Connection::open(from)?.execute("VACUUM INTO ?", [path])?;
+    let db = Connection::open(&copy)?;
+    db.execute("UPDATE messages SET sender = ? WHERE sender = 'shareboard'", [BOARD])?;
+    db.close().map_err(|(_, error)| error)?;
+    fs::rename(copy, to)?;
+    Ok(())
+}
 
 type Team = Map<String, Value>; // agent -> {"model", "effort"}
 
@@ -144,7 +173,7 @@ impl State {
 
 impl Board {
     pub fn new(home: &Path, path: OsString) -> Res<Board> {
-        let db = Connection::open(home.join("shareboard.db"))?;
+        let db = Connection::open(home.join("agentar.db"))?;
         db.busy_timeout(Duration::from_secs(30))?;
         db.execute_batch(SCHEMA)?;
         db.execute_batch(RENAME)?;
@@ -165,7 +194,7 @@ impl Board {
             .query_map([USER], |row| row.get(0))?
             .collect::<Result<_, _>>()?;
         for session in cut_off {
-            state.tell(session, "notice", "shareboard가 꺼져서 작업이 중단되었습니다.")?;
+            state.tell(session, "notice", "agentar가 꺼져서 작업이 중단되었습니다.")?;
         }
         Ok(Board { state: Mutex::new(state), home: home.into(), path })
     }
@@ -431,7 +460,7 @@ impl Board {
         thread::spawn(move || {
             let _done = Done(&board, session);
             if let Err(error) = board.relay(&run, first) {
-                let _ = board.lock().tell(session, "error", &format!("shareboard 내부 오류: {error}"));
+                let _ = board.lock().tell(session, "error", &format!("agentar 내부 오류: {error}"));
             }
         });
         Ok(session)
@@ -523,7 +552,7 @@ impl Board {
             };
             command.current_dir(&run.project);
             let output = agents::run(command, input, TURN, &run.stop);
-            let _ = std::fs::remove_file(&prompt_file);
+            let _ = fs::remove_file(&prompt_file);
             let output = match output {
                 Ok(output) => output,
                 Err(error) => return Ok((Err((format!("{agent} 실행 실패: {error}"), 0)), prompt, String::new())),
@@ -621,7 +650,7 @@ fn prompt(
     message: &str,
 ) -> String {
     let mut parts = vec![
-        format!("You are {agent}, one of several coding agents working in this project folder through shareboard."),
+        format!("You are {agent}, one of several coding agents working in this project folder through agentar."),
         "The agents are colleagues with equal standing. Anyone may ask, suggest, object or decline with a reason."
             .into(),
         format!(
