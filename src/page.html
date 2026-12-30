@@ -20,7 +20,7 @@
 * { box-sizing: border-box; }
 [hidden] { display: none !important; }
 body {
-  margin: 0; height: 100dvh; display: grid; grid-template: auto minmax(0, 1fr) / 220px minmax(0, 1fr) clamp(260px, var(--panel, 340px), max(260px, 100vw - 580px));
+  margin: 0; height: 100dvh; display: grid; grid-template: minmax(0, 1fr) / 220px minmax(0, 1fr) clamp(260px, var(--panel, 340px), max(260px, 100vw - 580px));
   background: var(--bg); color: var(--text); font: 15px/1.6 system-ui, sans-serif;
 }
 button, select, textarea { font: inherit; color: inherit; }
@@ -28,22 +28,41 @@ button, select { background: var(--bg); border: 1px solid var(--line); border-ra
 button { cursor: pointer; }
 button:disabled { opacity: .5; cursor: default; }
 :focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
-header {
-  grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: 6px 20px; align-items: center;
-  padding: 10px 16px; border-bottom: 1px solid var(--line);
+header { display: flex; gap: 6px 20px; align-items: center; padding: 10px 16px; border-bottom: 1px solid var(--line); }
+/* it floats, and --head keeps the panels clear of it */
+#top {
+  position: fixed; z-index: 2; inset: 10px 10px auto; padding: 8px 12px 8px 18px; border: 1px solid var(--line); border-radius: 24px; line-height: 1.35;
+  background: light-dark(#ffffff, #000000); box-shadow: 0 6px 20px light-dark(rgb(0 0 0 / .08), rgb(0 0 0 / .4));
 }
-header h1 { font-size: 16px; margin: 0; }
-#where { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin-right: auto; min-width: 0; }
-#project { color: var(--dim); font-size: 13px; overflow-wrap: anywhere; }
-#folder { max-width: 340px; }
-#agents { display: flex; flex-wrap: wrap; gap: 6px 18px; border: 0; margin: 0; padding: 0; }
-#agents label { display: flex; gap: 5px; align-items: center; }
-#agents > span { display: flex; gap: 6px; align-items: center; }
-#agents select { font-size: 13px; padding: 2px 6px; max-width: 150px; }
+#top h1 { font-size: 16px; margin: 0; }
+#top select { font-size: 13px; line-height: 1.35; padding: 2px 6px; }
+#top option { background: var(--bg); }
+#title { flex: 1 1 180px; min-width: 0; }
+#where { display: flex; gap: 6px; align-items: center; }
+#project { color: var(--dim); font-size: 13px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+#folder { min-width: 0; max-width: 340px; }
+#pick { flex: none; font-size: 13px; padding: 1px 10px; }
+#agents { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px 22px; border: 0; margin: 0; padding: 0; min-width: 0; }
+#agents > span { display: flex; gap: 8px; align-items: center; }
+#agents label { display: grid; grid-template-columns: auto auto; gap: 0 6px; align-items: center; }
+#agents small { grid-column: 2; font-size: 12px; }
 #agents .missing { color: var(--dim); }
+.set { display: grid; gap: 4px; }
+.set select { width: 100%; max-width: 150px; }
+/* right under the header, from its name to its main; the page starts below it */
+#update {
+  position: fixed; z-index: 2; inset: calc(var(--top) + 18px) 178px auto 228px; display: flex; gap: 10px; align-items: center; min-height: 40px; padding: 4px 6px 4px 82px;
+  border-radius: 8px; background: light-dark(#e8effc, #1d2a44); border: 1px solid light-dark(#c4d5f7, #33466e); box-shadow: 0 6px 18px light-dark(rgb(0 0 0 / .08), rgb(0 0 0 / .4)); font-size: 13px; line-height: 1.35;
+}
+#update p { flex: 1; margin: 0; text-align: center; max-height: 2.7em; overflow: hidden; }
+#update.failed p { color: var(--bad); }
+#install { padding: 4px 16px; border: 0; border-radius: 4px; background: #2459c4; color: #fff; }
+#lead { display: grid; gap: 4px; font-size: 13px; }
+#gear { display: flex; flex: none; padding: 7px; border-radius: 50%; }
 nav, aside { background: var(--side); }
-nav { overflow-y: auto; padding: 12px; border-right: 1px solid var(--line); }
-aside { position: relative; display: flex; flex-direction: column; min-height: 0; border-left: 1px solid var(--line); }
+/* the top border is the room behind the header, where nothing scrolls */
+nav { overflow-y: auto; padding: 12px; border-top: var(--head) solid var(--side); box-shadow: 1px 0 var(--line); }
+aside { position: relative; display: flex; flex-direction: column; min-height: 0; padding-top: var(--head); border-left: 1px solid var(--line); }
 #edge { position: absolute; z-index: 1; inset: 0 auto 0 -5px; width: 9px; cursor: col-resize; touch-action: none; }
 #edge::after { content: ""; position: absolute; inset: 0 3px; }
 #edge:hover::after, #edge.moving::after, #edge:focus-visible::after { background: var(--accent); }
@@ -67,7 +86,7 @@ h2, h3 { font-size: 13px; color: var(--dim); font-weight: 600; margin: 12px 0 6p
 #sessions button:hover { border-color: var(--line); }
 #sessions [aria-current] { background: var(--bg); border-color: var(--line); font-weight: 600; }
 main { display: flex; flex-direction: column; min-height: 0; }
-#talk { flex: 1; overflow-y: auto; padding: 20px max(20px, calc(50% - 360px)); }
+#talk { flex: 1; overflow-y: auto; margin-top: var(--head); padding: 20px max(20px, calc(50% - 360px)); }
 .message { margin: 0 0 18px; }
 .message .who { font-size: 13px; color: var(--dim); }
 .message .body { white-space: pre-wrap; overflow-wrap: anywhere; }
@@ -86,8 +105,6 @@ textarea { flex: 1; border: 0; outline: 0; background: none; resize: none; max-h
 #text:focus-visible { outline: 0; }  /* the form shows the focus */
 #send, #stop { background: var(--accent); border-color: var(--accent); color: var(--on-accent); padding: 8px; }
 #send svg, #stop svg { display: block; }
-header { position: relative; padding-right: 72px; }
-#gear { display: flex; padding: 5px 8px; position: absolute; top: 12px; right: 16px; }
 dialog { width: min(560px, calc(100vw - 32px)); background: var(--bg); color: var(--text); border: 1px solid var(--line); border-radius: 14px; padding: 20px; }
 dialog::backdrop { background: rgb(0 0 0 / .45); }
 dialog h2 { font-size: 17px; color: inherit; margin: 0; }
@@ -113,9 +130,7 @@ dialog p { color: var(--dim); font-size: 13px; }
 #graph .halo { stroke-width: 26; opacity: .07; }
 #graph .glow { stroke-width: 9; opacity: .2; }
 #graph .thread { stroke-width: 1; opacity: .6; }
-#graph .fade { opacity: .3; }
 #graph .core { stroke-width: 2.2; }
-#graph .ahead { stroke-width: 1.5; opacity: .3; stroke-dasharray: 2 9; }
 #graph .link { stroke-width: 1.2; opacity: .45; stroke-dasharray: 1 6; }
 #graph .flow { stroke: #fff; stroke-width: 2.5; stroke-dasharray: 10 26; animation: flow 1.1s linear infinite; }
 #graph, .of-user { --c: #ffc46b; }
@@ -152,7 +167,7 @@ button.event:hover, .event[aria-pressed="true"] { background: var(--c); color: #
 #detail button { position: absolute; top: 8px; right: 10px; padding: 4px; border: 0; background: none; }
 #wide { width: calc(100vw - 48px); max-width: 1600px; height: calc(100dvh - 48px); max-height: none; padding: 0; overflow: hidden; }
 #wide[open] { display: flex; flex-direction: column; }
-#wide header { position: static; padding: 8px 12px 8px 16px; flex-wrap: nowrap; }
+#wide header { padding: 8px 12px 8px 16px; }
 #wide h2 { font-size: 15px; }
 #graph-wide { flex: 1; min-height: 0; }
 @keyframes flow { to { stroke-dashoffset: -36; } }
@@ -160,7 +175,10 @@ button.event:hover, .event[aria-pressed="true"] { background: var(--c); color: #
 @media (prefers-reduced-motion: reduce) { #graph .flow, .event.live { animation: none; } }
 .actions { display: flex; justify-content: flex-end; gap: 8px; }
 @media (max-width: 900px) {
-  body { height: auto; min-height: 100dvh; grid-template: none / minmax(0, 1fr); }
+  body { height: auto; min-height: 100dvh; grid-template: none / minmax(0, 1fr); --head: 0px !important; }
+  #top { position: sticky; inset: 0 auto auto; margin: 8px; flex-wrap: wrap; }
+  #agents { order: 1; flex: 1 1 100%; justify-content: flex-start; }
+  #update { position: static; margin: 0 8px 8px; padding-left: 12px; }
   nav, aside { border: 0; border-bottom: 1px solid var(--line); max-height: 40vh; }
   aside { height: 70vh; max-height: none; }
   #edge { display: none; }
@@ -168,20 +186,23 @@ button.event:hover, .event[aria-pressed="true"] { background: var(--c); color: #
 </style>
 </head>
 <body>
-<header>
-  <h1>Agentandem</h1>
-  <div id="where">
-    <span id="project"></span>
-    <select id="folder" aria-label="새 세션의 프로젝트 폴더"></select>
-    <button id="pick" type="button">폴더 선택</button>
+<header id="top">
+  <div id="title">
+    <h1>Agentandem</h1>
+    <div id="where">
+      <span id="project"></span>
+      <select id="folder" aria-label="새 세션의 프로젝트 폴더"></select>
+      <button id="pick" type="button">폴더 선택</button>
+    </div>
   </div>
   <fieldset id="agents" aria-label="함께 일할 에이전트"></fieldset>
-  <label>main <select id="main"></select></label>
+  <label id="lead">main <select id="main"></select></label>
   <button id="gear" type="button" aria-label="설정" title="설정">
-    <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M12 2v3m0 14v3M2 12h3m14 0h3M4.9 4.9l2.2 2.2m9.8 9.8 2.2 2.2m0-14.2-2.2 2.2m-9.8 9.8-2.2 2.2"/><circle cx="12" cy="12" r="7"/></svg>
+    <svg viewBox="0 0 16 16" width="20" height="20" fill="currentColor" aria-hidden="true"><path d="M9.405 1.05c-.413-1.4-2.397-1.4-2.81 0l-.1.34a1.464 1.464 0 0 1-2.105.872l-.31-.17c-1.283-.698-2.686.705-1.987 1.987l.169.311c.446.82.023 1.841-.872 2.105l-.34.1c-1.4.413-1.4 2.397 0 2.81l.34.1a1.464 1.464 0 0 1 .872 2.105l-.17.31c-.698 1.283.705 2.686 1.987 1.987l.311-.169a1.464 1.464 0 0 1 2.105.872l.1.34c.413 1.4 2.397 1.4 2.81 0l.1-.34a1.464 1.464 0 0 1 2.105-.872l.31.17c1.283.698 2.686-.705 1.987-1.987l-.169-.311a1.464 1.464 0 0 1 .872-2.105l.34-.1c1.4-.413 1.4-2.397 0-2.81l-.34-.1a1.464 1.464 0 0 1-.872-2.105l.17-.31c.698-1.283-.705-2.686-1.987-1.987l-.311.169a1.464 1.464 0 0 1-2.105-.872zM8 10.93a2.929 2.929 0 1 1 0-5.86 2.929 2.929 0 0 1 0 5.858z"/></svg>
   </button>
 </header>
-<!-- logos: lobe-icons, MIT, Copyright (c) 2023 LobeHub -->
+<div id="update" role="status" hidden><p></p><button id="install" type="button">update</button></div>
+<!-- logos: lobe-icons, MIT, Copyright (c) 2023 LobeHub; the gear above: bootstrap-icons, MIT, Copyright (c) 2019-2024 The Bootstrap Authors -->
 <svg width="0" height="0" class="logos" aria-hidden="true">
   <symbol id="logo-claude" viewBox="0 0 24 24"><path fill="currentColor" fill-rule="evenodd" d="M4.709 15.955l4.72-2.647.08-.23-.08-.128H9.2l-.79-.048-2.698-.073-2.339-.097-2.266-.122-.571-.121L0 11.784l.055-.352.48-.321.686.06 1.52.103 2.278.158 1.652.097 2.449.255h.389l.055-.157-.134-.098-.103-.097-2.358-1.596-2.552-1.688-1.336-.972-.724-.491-.364-.462-.158-1.008.656-.722.881.06.225.061.893.686 1.908 1.476 2.491 1.833.365.304.145-.103.019-.073-.164-.274-1.355-2.446-1.446-2.49-.644-1.032-.17-.619a2.97 2.97 0 01-.104-.729L6.283.134 6.696 0l.996.134.42.364.62 1.414 1.002 2.229 1.555 3.03.456.898.243.832.091.255h.158V9.01l.128-1.706.237-2.095.23-2.695.08-.76.376-.91.747-.492.584.28.48.685-.067.444-.286 1.851-.559 2.903-.364 1.942h.212l.243-.242.985-1.306 1.652-2.064.73-.82.85-.904.547-.431h1.033l.76 1.129-.34 1.166-1.064 1.347-.881 1.142-1.264 1.7-.79 1.36.073.11.188-.02 2.856-.606 1.543-.28 1.841-.315.833.388.091.395-.328.807-1.969.486-2.309.462-3.439.813-.042.03.049.061 1.549.146.662.036h1.622l3.02.225.79.522.474.638-.079.485-1.215.62-1.64-.389-3.829-.91-1.312-.329h-.182v.11l1.093 1.068 2.006 1.81 2.509 2.33.127.578-.322.455-.34-.049-2.205-1.657-.851-.747-1.926-1.62h-.128v.17l.444.649 2.345 3.521.122 1.08-.17.353-.608.213-.668-.122-1.374-1.925-1.415-2.167-1.143-1.943-.14.08-.674 7.254-.316.37-.729.28-.607-.461-.322-.747.322-1.476.389-1.924.315-1.53.286-1.9.17-.632-.012-.042-.14.018-1.434 1.967-2.18 2.945-1.726 1.845-.414.164-.717-.37.067-.662.401-.589 2.388-3.036 1.44-1.882.93-1.086-.006-.158h-.055L4.132 18.56l-1.13.146-.487-.456.061-.746.231-.243 1.908-1.312-.006.006z"/></symbol>
   <symbol id="logo-gpt" viewBox="0 0 24 24"><path fill="currentColor" fill-rule="evenodd" d="M9.205 8.658v-2.26c0-.19.072-.333.238-.428l4.543-2.616c.619-.357 1.356-.523 2.117-.523 2.854 0 4.662 2.212 4.662 4.566 0 .167 0 .357-.024.547l-4.71-2.759a.797.797 0 00-.856 0l-5.97 3.473zm10.609 8.8V12.06c0-.333-.143-.57-.429-.737l-5.97-3.473 1.95-1.118a.433.433 0 01.476 0l4.543 2.617c1.309.76 2.189 2.378 2.189 3.948 0 1.808-1.07 3.473-2.76 4.163zM7.802 12.703l-1.95-1.142c-.167-.095-.239-.238-.239-.428V5.899c0-2.545 1.95-4.472 4.591-4.472 1 0 1.927.333 2.712.928L8.23 5.067c-.285.166-.428.404-.428.737v6.898zM12 15.128l-2.795-1.57v-3.33L12 8.658l2.795 1.57v3.33L12 15.128zm1.796 7.23c-1 0-1.927-.332-2.712-.927l4.686-2.712c.285-.166.428-.404.428-.737v-6.898l1.974 1.142c.167.095.238.238.238.428v5.233c0 2.545-1.974 4.472-4.614 4.472zm-5.637-5.303l-4.544-2.617c-1.308-.761-2.188-2.378-2.188-3.948A4.482 4.482 0 014.21 6.327v5.423c0 .333.143.571.428.738l5.947 3.449-1.95 1.118a.432.432 0 01-.476 0zm-.262 3.9c-2.688 0-4.662-2.021-4.662-4.519 0-.19.024-.38.047-.57l4.686 2.71c.286.167.571.167.856 0l5.97-3.448v2.26c0 .19-.07.333-.237.428l-4.543 2.616c-.619.357-1.356.523-2.117.523zm5.899 2.83a5.947 5.947 0 005.827-4.756C22.287 18.339 24 15.84 24 13.296c0-1.665-.713-3.282-1.998-4.448.119-.5.19-.999.19-1.498 0-3.401-2.759-5.947-5.946-5.947-.642 0-1.26.095-1.88.31A5.962 5.962 0 0010.205 0a5.947 5.947 0 00-5.827 4.757C1.713 5.447 0 7.945 0 10.49c0 1.666.713 3.283 1.998 4.448-.119.5-.19 1-.19 1.499 0 3.401 2.759 5.946 5.946 5.946.642 0 1.26-.095 1.88-.309a5.96 5.96 0 004.162 1.713z"/></symbol>
@@ -194,6 +215,7 @@ button.event:hover, .event[aria-pressed="true"] { background: var(--c); color: #
   <p>이 컴퓨터에 설치된 에이전트를 자동으로 찾습니다. 로그인도 그대로 쓰므로 API 키는 필요 없습니다.</p>
   <div id="connections"></div>
   <p id="limits" hidden>이 운영체제에서는 Claude가 명령을 실행하지 못하고, Grok은 읽기만 합니다. 파일 쓰기를 폴더 안으로 막는 기능이 없기 때문입니다.</p>
+  <p id="version"></p>
   <div class="actions"><button id="recheck" type="button">다시 확인</button><button id="close" type="button">닫기</button></div>
 </dialog>
 <nav aria-label="세션">
@@ -266,6 +288,7 @@ async function call(path, body) {
     method: body ? "POST" : "GET",
     headers: {"X-Agentandem-Token": token},
     body: body && JSON.stringify(body),
+    signal: body ? undefined : AbortSignal.timeout(state?.update.installing ? 1000 : 10_000),   // the program that is replaced may not answer any more
   });
   const data = await answer.json();
   if (!answer.ok) throw new Error(data.error);
@@ -309,7 +332,7 @@ function draw() {
   const on = agents.filter(agent => agent.on);
 
   $("project").hidden = !now;
-  $("project").textContent = now?.project ?? "";
+  $("project").textContent = $("project").title = now?.project ?? "";
   $("folder").hidden = !!now || !state.folders.length;
   $("pick").hidden = !!now;
   const folderKey = JSON.stringify([state.folders.map(item => item.path), folder]);
@@ -331,12 +354,14 @@ function draw() {
       box.value = agent.name;
       box.onchange = team;
       const line = node("label", agent.status === "ready" ? "" : "missing");
-      line.append(box, label(agent.name) + (["ready", "checking"].includes(agent.status) ? "" : ` (${STATUS[agent.status]})`));
+      line.append(box, label(agent.name));
+      if (!["ready", "checking"].includes(agent.status)) line.append(node("small", "", STATUS[agent.status]));
       const group = node("span");
       group.append(line);
       if (agent.on) {
         const set = chosen.agents[agent.name];
-        group.append(...["model", "effort"].map(kind => {
+        const lists = node("div", "set");
+        lists.append(...["model", "effort"].map(kind => {
           const values = kind === "model" ? agent.models : agent.efforts;
           const list = node("select");
           list.dataset.kind = kind;
@@ -350,6 +375,7 @@ function draw() {
           list.onchange = team;
           return list;
         }));
+        group.append(lists);
       }
       return group;
     }));
@@ -388,6 +414,14 @@ function draw() {
     ? `${label(busy.agent)} 작업 중 · ${Math.floor(busy.seconds / 60)}분 ${busy.seconds % 60}초` : "";
 }
 
+const heads = new ResizeObserver(() => {
+  const [top, bar] = [$("top").offsetHeight, $("update").offsetHeight];
+  document.body.style.setProperty("--top", `${top}px`);
+  document.body.style.setProperty("--head", `${top + 14 + (bar && bar + 8)}px`);
+});
+heads.observe($("top"));
+heads.observe($("update"));
+
 function logo(name) {
   const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
   const use = document.createElementNS("http://www.w3.org/2000/svg", "use");
@@ -421,14 +455,12 @@ function plan(messages, busy) {
     const known = message.sender in COLORED;
     const branch = join(known ? message.sender : messages[row - 1]?.recipient ?? message.sender);
     branch.to = row;
-    branch.asks = message.kind === "ask";   // still waiting for that answer, as far as is known now
-    if (!known) for (const one of team.values()) one.cut = one === branch || one.asks;
     events.push({message, row, side: branch.side, branch});
   });
   const rows = messages.length + (busy ? 1 : 0);
   const live = busy && {agent: busy.agent, row: rows - 1, branch: join(busy.agent)};
   if (live) Object.assign(live, {side: live.branch.side, since: live.branch.to});
-  if (live) for (const one of team.values()) if (one === live.branch || one.asks) Object.assign(one, {to: live.row, open: true});
+  if (live) live.branch.to = live.row;
   return {events, branches, live, rows};
 }
 
@@ -470,14 +502,14 @@ function drawGraph() {
   const lines = document.createElementNS("http://www.w3.org/2000/svg", "svg");
   lines.setAttribute("class", "lines");
   lines.setAttribute("aria-hidden", "true");
-  const line = (name, from, to, off, spread = 0, turn = 0, fan = 0) => {
+  const line = (name, from, to, off, spread = 0, turn = 0) => {
     const count = Math.max(2, Math.ceil((to - from) * step / 9));
     let d = "";
     for (let i = 0; i <= count; i++) {
       const row = from + (to - from) * i / count, time = at(row);
       // the threads meet at every message and loosen in between
       const loose = spread * Math.abs(Math.sin(Math.PI * row)) * Math.sin(time / (31 + 7 * turn) + 2.1 * turn);
-      d += (i ? "L" : "M") + place(time, off(row) + loose + fan * ((row - from) / (to - from)) ** 1.6).map(value => value.toFixed(1)).join(" ");
+      d += (i ? "L" : "M") + place(time, off(row) + loose).map(value => value.toFixed(1)).join(" ");
     }
     const path = document.createElementNS("http://www.w3.org/2000/svg", "path");
     path.setAttribute("class", name);
@@ -490,17 +522,10 @@ function drawGraph() {
     line(`core ${name}`, from, to, off);
   };
   const main = () => 0;
-  const start = -pad / step, now = rows ? rows - 1 : start, end = (whole - pad) / step;
-  line("ahead of-user", now, end, main);
-  if (rows) strand("of-user", start, now, main, 5, 11);
-  for (const branch of branches) {
-    const off = offset(branch), name = `of-${branch.agent}`;
-    strand(name, branch.from, branch.to, off, 4, 8);
-    // an answered branch goes on by itself: its threads spread out and fade
-    if (!branch.cut && !branch.open) for (const turn of [-.35, -.18, -.05, .04, .1]) {   // mostly inwards, the text is outside
-      for (const part of [.3, .5, .8]) line(`thread fade ${name}`, branch.to, branch.to + part, off, 0, 0, branch.side * turn * Math.max(gap, 50) * (part / .8) ** 1.6);
-    }
-  }
+  // the main line ends at the latest request, and a branch at its latest message
+  const latest = events.findLast(event => !event.branch);
+  if (latest) strand("of-user", -pad / step, latest.row, main, 5, 11);
+  for (const branch of branches) strand(`of-${branch.agent}`, branch.from, branch.to, offset(branch), 4, 8);
   // who asked whom: from the question to the answer
   for (const [index, {message, row, branch}] of events.entries()) {
     const next = events[index + 1] ?? live;
@@ -599,6 +624,29 @@ function widen(width) {
   document.cookie = `agentandem_panel=${width ? Math.round(width) : ""}; max-age=${width ? 31536000 : 0}; samesite=strict`;
 }
 
+/** The bar under the header, shown when there is a newer version. */
+function drawUpdate() {
+  const {version, installing, problem} = state.update;
+  const busy = state.sessions.some(item => item.running) || state.agents.some(agent => ["installing", "downloading", "signing_in"].includes(agent.status));
+  const text = installing ? `새 버전(ver.${version})으로 업데이트하는 중입니다. 끝나면 자동으로 재실행됩니다`
+    : problem ? problem.replace(/\s+/g, " ")
+    : busy ? `새 버전(ver.${version})이 있습니다. 진행 중인 작업이 끝나면 업데이트할 수 있습니다`
+    : `새 버전(ver.${version})이 있습니다. 버튼을 눌러 업데이트 및 재시작하세요(자동으로 재실행됩니다)`;
+  const line = $("update").querySelector("p");
+  $("update").hidden = !version;
+  $("update").classList.toggle("failed", !!problem && !installing);
+  if (line.textContent !== text) line.textContent = line.title = text;   // the same words again would be read out again
+  $("install").disabled = installing || busy;
+  $("version").textContent = `Agentandem ver.${state.version} · ` + (!state.installed ? "소스에서 빌드한 프로그램이라 업데이트를 확인하지 않습니다."
+    : version ? `새 버전(ver.${version})이 있습니다.` : "새 버전이 나오면 헤더 아래에 알려 드립니다.");
+}
+
+/** After an update the page itself is new too; what was being written stays. */
+function reload() {
+  sessionStorage.setItem("kept", JSON.stringify([session, folder, $("text").value]));
+  location.reload();
+}
+
 let greeted = false;   // settings open by themselves once, when no agent can be used yet
 function drawSettings() {
   const known = state.agents.every(agent => agent.status !== "checking");
@@ -636,14 +684,25 @@ function drawSettings() {
   }));
 }
 
+let answered = 0;   // when the program last answered
 async function refresh() {
   const mine = turn;
   try {
     const next = await call(`/api/state?session=${session ?? 0}&after=${last}`);
     if (mine !== turn) return;
+    if (state && state.version !== next.version) return reload();
     state = next;
+    answered = Date.now();
     if (!opened) {
       opened = true;
+      const kept = JSON.parse(sessionStorage.getItem("kept"));
+      sessionStorage.removeItem("kept");
+      if (kept) {
+        $("text").value = kept[2];
+        folder = kept[1];
+        open(state.sessions.some(item => item.id === kept[0]) ? kept[0] : null);
+        return refresh();
+      }
       if (start) folder = (await call("/api/folder", {project: decodeURIComponent(start)})).project;
       const first = state.sessions.find(item => !folder || item.project === folder);
       folder ??= first?.project ?? state.folders[0]?.path ?? null;
@@ -661,10 +720,12 @@ async function refresh() {
     draw();
     drawGraph();
     drawSettings();
+    drawUpdate();
     if ($("problem").dataset.lost) { $("problem").textContent = ""; delete $("problem").dataset.lost; }
   } catch (error) {
+    if (state?.update.installing && Date.now() - answered < 40_000) return;   // it is starting again
     $("problem").dataset.lost = "1";
-    $("problem").textContent = error instanceof TypeError
+    $("problem").textContent = error instanceof TypeError || error instanceof DOMException
       ? "Agentandem과 연결이 끊겼습니다. 터미널에서 다시 실행해 주세요." : error.message;
   }
 }
@@ -758,6 +819,11 @@ $("recheck").onclick = async () => {
   await act("/api/check", {});
   $("recheck").disabled = false;
   $("recheck").textContent = "다시 확인";
+};
+$("install").onclick = async event => {
+  event.currentTarget.disabled = true;
+  if (await call("/api/update", {}).catch(error => { $("problem").textContent = error.message; })) state.update.installing = true;
+  drawUpdate();
 };
 $("stop").onclick = () => act("/api/stop", {session});
 $("form").onsubmit = event => { event.preventDefault(); send(); };

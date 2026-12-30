@@ -100,6 +100,9 @@ pub fn limits(name: &str) -> &'static str {
 pub fn shell(script: &str) -> Command {
     let mut command = Command::new(if cfg!(windows) { "powershell" } else { "bash" });
     command.args(if cfg!(windows) { &["-NoProfile", "-Command"][..] } else { &["-c"] }).arg(script);
+    // PowerShell 7 leaves its own module folders here, and Windows PowerShell then cannot load Get-FileHash
+    #[cfg(windows)]
+    command.env_remove("PSModulePath");
     command
 }
 

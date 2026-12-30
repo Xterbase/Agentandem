@@ -41,7 +41,11 @@ https://github.com/Xterbase/Agentandem 의 install.ps1을 읽고 내 Windows에 
 설치가 끝나면 `agentandem --version`으로 확인하고, 실행 방법을 알려 줘.
 ```
 
-업데이트할 때는 agentandem을 끄고 같은 명령을 다시 실행합니다.
+### 업데이트
+
+새 버전이 나오면 헤더 아래에 알림이 나옵니다. **update**를 누르면 새 버전을 설치하고 자동으로 다시 실행합니다. 진행 중인 작업이 있으면 끝난 뒤에 누를 수 있습니다. 위 설치 명령을 다시 실행해도 업데이트됩니다. 이때는 agentandem을 껐다가 켜야 새 버전이 열립니다.
+
+새 버전이 있는지 보려고 켤 때와 6시간마다 GitHub의 릴리스 주소에 접속합니다. 소스에서 직접 빌드한 프로그램은 확인하지 않습니다.
 
 ## 시작하기
 
@@ -118,4 +122,4 @@ cargo test
 
 ## 라이선스
 
-[MIT](LICENSE). 에이전트 로고는 [lobe-icons](https://github.com/lobehub/lobe-icons)(MIT)에서 가져왔고, 상표권은 각 회사에 있습니다.
+[MIT](LICENSE). 에이전트 로고는 [lobe-icons](https://github.com/lobehub/lobe-icons)(MIT)에서 가져왔고, 상표권은 각 회사에 있습니다. 톱니바퀴는 [Bootstrap Icons](https://github.com/twbs/icons)(MIT)입니다.

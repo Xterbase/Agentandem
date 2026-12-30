@@ -29,3 +29,6 @@ jobs:
           ./target/debug/agentandem show --no-open | grep -q '이미 열려 있습니다'
           kill $!
         shell: bash
+      # and update it: installed from a stand-in for the releases page, then replaced by a newer build
+      - run: bash .github/update.sh
+        shell: bash

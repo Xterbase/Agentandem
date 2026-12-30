@@ -2,7 +2,7 @@
 # Installs or updates agentandem on macOS: puts one program in ~/.local/bin.
 set -eu
 
-base=https://github.com/Xterbase/Agentandem/releases/latest/download
+base=${AGENTANDEM_RELEASES:-https://github.com/Xterbase/Agentandem/releases}/latest/download
 [ "$(uname -s)" = Darwin ] || { echo "macOS 전용입니다. Windows는 install.ps1을 쓰세요." >&2; exit 1; }
 name=agentandem-macos-$(uname -m)
 bin=$HOME/.local/bin
@@ -15,8 +15,11 @@ curl -fsSL "$base/$name.sha256" -o "$work/$name.sha256"
 
 mkdir -p "$bin"
 chmod 755 "$work/$name"
-mv -f "$work/$name" "$bin/agentandem"
-echo "설치했습니다: $("$bin/agentandem" --version)"
+version=$("$work/$name" --version) || { echo "받은 프로그램이 이 컴퓨터에서 실행되지 않습니다." >&2; exit 1; }
+# next to the old one first, so that a running program is replaced in one step
+mv -f "$work/$name" "$bin/agentandem.new"
+mv -f "$bin/agentandem.new" "$bin/agentandem"
+echo "설치했습니다: $version"
 
 case ":$PATH:" in
   *":$bin:"*) echo "실행: agentandem show" ;;

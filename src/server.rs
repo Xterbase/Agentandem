@@ -1,10 +1,12 @@
 //! The local web page and its API.
 use crate::board::{self, Board, Res};
+use crate::update;
 use serde_json::{Value, json};
 use std::io::Read;
 use std::process::Command;
 use std::sync::Arc;
 use std::thread;
+use std::time::Duration;
 use tiny_http::{Header, Method, Request, Response, Server};
 
 const PAGE: &str = include_str!("page.html");
@@ -12,7 +14,12 @@ const MAX_BODY: usize = 200_000;
 
 pub fn serve(http: &Server, board: &Arc<Board>, token: &str) {
     let Some(host) = http.server_addr().to_ip().map(|address| address.to_string()) else { return };
-    for request in http.incoming_requests() {
+    while !board.updated() {
+        let request = match http.recv_timeout(Duration::from_millis(500)) {
+            Ok(Some(request)) => request,
+            Ok(None) => continue,
+            Err(_) => return,
+        };
         let (board, token, host) = (board.clone(), token.to_string(), host.clone());
         thread::spawn(move || handle(request, &board, &token, &host));
     }
@@ -93,6 +100,11 @@ fn answer(request: &mut Request, board: &Arc<Board>, path: &str, query: &str) ->
         }
         "/api/check" => {
             board.check_all();
+            board.look_for_update();
+            json!({})
+        }
+        "/api/update" => {
+            board.update(update::INSTALL)?;
             json!({})
         }
         _ => return Ok(None),
