@@ -49,17 +49,14 @@ header { display: flex; gap: 6px 20px; align-items: center; padding: 10px 16px; 
 #agents .missing { color: var(--dim); }
 .set { display: grid; gap: 4px; }
 .set select { width: 100%; max-width: 150px; }
-/* takes the place of the agents until it is closed */
-#top.notice #agents { display: none; }
-#top.notice #title { flex: 0 1 auto; min-width: 178px; max-width: 300px; }
+/* right under the header, from its name to its main; the page starts below it */
 #update {
-  flex: 1; min-width: 0; display: flex; gap: 10px; align-items: center; min-height: 42px; padding: 4px 6px; border-radius: 8px;
-  background: light-dark(#e8effc, #1d2a44); border: 1px solid light-dark(#c4d5f7, #33466e); font-size: 13px;
+  position: fixed; z-index: 2; inset: calc(var(--top) + 18px) 178px auto 228px; display: flex; gap: 10px; align-items: center; min-height: 40px; padding: 4px 6px 4px 82px;
+  border-radius: 8px; background: light-dark(#e8effc, #1d2a44); border: 1px solid light-dark(#c4d5f7, #33466e); box-shadow: 0 6px 18px light-dark(rgb(0 0 0 / .08), rgb(0 0 0 / .4)); font-size: 13px; line-height: 1.35;
 }
 #update p { flex: 1; margin: 0; text-align: center; max-height: 2.7em; overflow: hidden; }
 #update.failed p { color: var(--bad); }
-#top #later { display: flex; padding: 5px; border-color: transparent; background: none; color: var(--dim); }
-#top #install { padding: 4px 16px; border: 0; border-radius: 4px; background: #2459c4; color: #fff; }
+#install { padding: 4px 16px; border: 0; border-radius: 4px; background: #2459c4; color: #fff; }
 #lead { display: grid; gap: 4px; font-size: 13px; }
 #gear { display: flex; flex: none; padding: 7px; border-radius: 50%; }
 nav, aside { background: var(--side); }
@@ -180,8 +177,8 @@ button.event:hover, .event[aria-pressed="true"] { background: var(--c); color: #
 @media (max-width: 900px) {
   body { height: auto; min-height: 100dvh; grid-template: none / minmax(0, 1fr); --head: 0px !important; }
   #top { position: sticky; inset: 0 auto auto; margin: 8px; flex-wrap: wrap; }
-  #top.notice #title { flex: 1 1 180px; max-width: none; }
-  #agents, #update { order: 1; flex: 1 1 100%; justify-content: flex-start; }
+  #agents { order: 1; flex: 1 1 100%; justify-content: flex-start; }
+  #update { position: static; margin: 0 8px 8px; padding-left: 12px; }
   nav, aside { border: 0; border-bottom: 1px solid var(--line); max-height: 40vh; }
   aside { height: 70vh; max-height: none; }
   #edge { display: none; }
@@ -198,17 +195,13 @@ button.event:hover, .event[aria-pressed="true"] { background: var(--c); color: #
       <button id="pick" type="button">폴더 선택</button>
     </div>
   </div>
-  <div id="update" role="status" hidden>
-    <button id="later" type="button" aria-label="알림 닫기" title="닫기"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"/></svg></button>
-    <p></p>
-    <button id="install" type="button">update</button>
-  </div>
   <fieldset id="agents" aria-label="함께 일할 에이전트"></fieldset>
   <label id="lead">main <select id="main"></select></label>
   <button id="gear" type="button" aria-label="설정" title="설정">
     <svg viewBox="0 0 16 16" width="20" height="20" fill="currentColor" aria-hidden="true"><path d="M9.405 1.05c-.413-1.4-2.397-1.4-2.81 0l-.1.34a1.464 1.464 0 0 1-2.105.872l-.31-.17c-1.283-.698-2.686.705-1.987 1.987l.169.311c.446.82.023 1.841-.872 2.105l-.34.1c-1.4.413-1.4 2.397 0 2.81l.34.1a1.464 1.464 0 0 1 .872 2.105l-.17.31c-.698 1.283.705 2.686 1.987 1.987l.311-.169a1.464 1.464 0 0 1 2.105.872l.1.34c.413 1.4 2.397 1.4 2.81 0l.1-.34a1.464 1.464 0 0 1 2.105-.872l.31.17c1.283.698 2.686-.705 1.987-1.987l-.169-.311a1.464 1.464 0 0 1 .872-2.105l.34-.1c1.4-.413 1.4-2.397 0-2.81l-.34-.1a1.464 1.464 0 0 1-.872-2.105l.17-.31c.698-1.283-.705-2.686-1.987-1.987l-.311.169a1.464 1.464 0 0 1-2.105-.872zM8 10.93a2.929 2.929 0 1 1 0-5.86 2.929 2.929 0 0 1 0 5.858z"/></svg>
   </button>
 </header>
+<div id="update" role="status" hidden><p></p><button id="install" type="button">update</button></div>
 <!-- logos: lobe-icons, MIT, Copyright (c) 2023 LobeHub; the gear above: bootstrap-icons, MIT, Copyright (c) 2019-2024 The Bootstrap Authors -->
 <svg width="0" height="0" class="logos" aria-hidden="true">
   <symbol id="logo-claude" viewBox="0 0 24 24"><path fill="currentColor" fill-rule="evenodd" d="M4.709 15.955l4.72-2.647.08-.23-.08-.128H9.2l-.79-.048-2.698-.073-2.339-.097-2.266-.122-.571-.121L0 11.784l.055-.352.48-.321.686.06 1.52.103 2.278.158 1.652.097 2.449.255h.389l.055-.157-.134-.098-.103-.097-2.358-1.596-2.552-1.688-1.336-.972-.724-.491-.364-.462-.158-1.008.656-.722.881.06.225.061.893.686 1.908 1.476 2.491 1.833.365.304.145-.103.019-.073-.164-.274-1.355-2.446-1.446-2.49-.644-1.032-.17-.619a2.97 2.97 0 01-.104-.729L6.283.134 6.696 0l.996.134.42.364.62 1.414 1.002 2.229 1.555 3.03.456.898.243.832.091.255h.158V9.01l.128-1.706.237-2.095.23-2.695.08-.76.376-.91.747-.492.584.28.48.685-.067.444-.286 1.851-.559 2.903-.364 1.942h.212l.243-.242.985-1.306 1.652-2.064.73-.82.85-.904.547-.431h1.033l.76 1.129-.34 1.166-1.064 1.347-.881 1.142-1.264 1.7-.79 1.36.073.11.188-.02 2.856-.606 1.543-.28 1.841-.315.833.388.091.395-.328.807-1.969.486-2.309.462-3.439.813-.042.03.049.061 1.549.146.662.036h1.622l3.02.225.79.522.474.638-.079.485-1.215.62-1.64-.389-3.829-.91-1.312-.329h-.182v.11l1.093 1.068 2.006 1.81 2.509 2.33.127.578-.322.455-.34-.049-2.205-1.657-.851-.747-1.926-1.62h-.128v.17l.444.649 2.345 3.521.122 1.08-.17.353-.608.213-.668-.122-1.374-1.925-1.415-2.167-1.143-1.943-.14.08-.674 7.254-.316.37-.729.28-.607-.461-.322-.747.322-1.476.389-1.924.315-1.53.286-1.9.17-.632-.012-.042-.14.018-1.434 1.967-2.18 2.945-1.726 1.845-.414.164-.717-.37.067-.662.401-.589 2.388-3.036 1.44-1.882.93-1.086-.006-.158h-.055L4.132 18.56l-1.13.146-.487-.456.061-.746.231-.243 1.908-1.312-.006.006z"/></symbol>
@@ -421,8 +414,13 @@ function draw() {
     ? `${label(busy.agent)} 작업 중 · ${Math.floor(busy.seconds / 60)}분 ${busy.seconds % 60}초` : "";
 }
 
-new ResizeObserver(() => document.body.style.setProperty("--head", `${$("top").offsetHeight + 14}px`)).observe($("top"));
-
+const heads = new ResizeObserver(() => {
+  const [top, bar] = [$("top").offsetHeight, $("update").offsetHeight];
+  document.body.style.setProperty("--top", `${top}px`);
+  document.body.style.setProperty("--head", `${top + 14 + (bar && bar + 8)}px`);
+});
+heads.observe($("top"));
+heads.observe($("update"));
 
 function logo(name) {
   const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
@@ -626,8 +624,7 @@ function widen(width) {
   document.cookie = `agentandem_panel=${width ? Math.round(width) : ""}; max-age=${width ? 31536000 : 0}; samesite=strict`;
 }
 
-let closed = null;   // the version whose bar was closed; the next start shows it again
-/** The bar in the header, shown when there is a newer version. */
+/** The bar under the header, shown when there is a newer version. */
 function drawUpdate() {
   const {version, installing, problem} = state.update;
   const busy = state.sessions.some(item => item.running) || state.agents.some(agent => ["installing", "downloading", "signing_in"].includes(agent.status));
@@ -636,15 +633,12 @@ function drawUpdate() {
     : busy ? `새 버전(ver.${version})이 있습니다. 진행 중인 작업이 끝나면 업데이트할 수 있습니다`
     : `새 버전(ver.${version})이 있습니다. 버튼을 눌러 업데이트 및 재시작하세요(자동으로 재실행됩니다)`;
   const line = $("update").querySelector("p");
-  const shown = !!version && version !== closed;
-  $("update").hidden = !shown;
-  $("top").classList.toggle("notice", shown);
+  $("update").hidden = !version;
   $("update").classList.toggle("failed", !!problem && !installing);
   if (line.textContent !== text) line.textContent = line.title = text;   // the same words again would be read out again
   $("install").disabled = installing || busy;
-  $("later").disabled = installing;
   $("version").textContent = `Agentandem ver.${state.version} · ` + (!state.installed ? "소스에서 빌드한 프로그램이라 업데이트를 확인하지 않습니다."
-    : version ? `새 버전(ver.${version})이 있습니다.` : "새 버전이 나오면 화면 위에 알려 드립니다.");
+    : version ? `새 버전(ver.${version})이 있습니다.` : "새 버전이 나오면 헤더 아래에 알려 드립니다.");
 }
 
 /** After an update the page itself is new too; what was being written stays. */
@@ -823,11 +817,9 @@ $("recheck").onclick = async () => {
   $("recheck").disabled = true;
   $("recheck").textContent = "확인 중";
   await act("/api/check", {});
-  closed = null;
   $("recheck").disabled = false;
   $("recheck").textContent = "다시 확인";
 };
-$("later").onclick = () => { closed = state.update.version; drawUpdate(); };
 $("install").onclick = async event => {
   event.currentTarget.disabled = true;
   if (await call("/api/update", {}).catch(error => { $("problem").textContent = error.message; })) state.update.installing = true;
