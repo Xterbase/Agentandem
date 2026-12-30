@@ -30,6 +30,7 @@ finish() {
 "$python" .github/release.py "$work" 8765 2>/dev/null &
 releases=$!
 trap finish EXIT
+for _ in $(seq 60); do curl -fsS -o /dev/null "$AGENTANDEM_RELEASES/tag/" 2>/dev/null && break; sleep 1; done  # slow to start on macOS
 now=$(sed -n 's/^version = "\(.*\)"/\1/p' Cargo.toml | head -1)
 cargo build
 release "$now"
