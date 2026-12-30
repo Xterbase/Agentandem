@@ -10,9 +10,11 @@ export AGENTANDEM_HOME="$work/home" AGENTANDEM_RELEASES=http://127.0.0.1:8765/re
 python=$(command -v python3 || command -v python)
 [ -z "$end" ] || AGENTANDEM_HOME=$(cygpath -w "$work/home")
 
+sum=$(command -v sha256sum || echo shasum -a 256)  # Git Bash on Windows has no shasum
+
 release() { # VERSION
   cp "target/debug/agentandem$end" "$work/$name"
-  (cd "$work" && shasum -a 256 "$name" > "$name.sha256")
+  (cd "$work" && $sum "$name" > "$name.sha256")
   echo "$1" > "$work/latest"
 }
 state() { curl -fsS -m 5 -H "X-Agentandem-Token: $token" "$page/api/state?session=0&after=0"; }
