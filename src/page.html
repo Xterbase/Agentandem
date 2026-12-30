@@ -73,7 +73,9 @@ form { display: flex; gap: 8px; align-items: flex-end; border: 1px solid var(--l
 form:focus-within { border-color: var(--accent); }
 textarea { flex: 1; border: 0; outline: 0; background: none; resize: none; max-height: 40vh; field-sizing: content; min-height: 3.2em; }
 #text:focus-visible { outline: 0; }  /* the form shows the focus */
-#send { background: var(--accent); border-color: var(--accent); color: var(--on-accent); }
+#send, #stop { background: var(--accent); border-color: var(--accent); color: var(--on-accent); }
+#stop { padding: 8px; }
+#stop svg { display: block; }
 header { position: relative; padding-right: 72px; }
 #gear { display: flex; padding: 5px 8px; position: absolute; top: 12px; right: 16px; }
 dialog { width: min(560px, calc(100vw - 32px)); background: var(--bg); color: var(--text); border: 1px solid var(--line); border-radius: 14px; padding: 20px; }
@@ -136,7 +138,9 @@ dialog p { color: var(--dim); font-size: 13px; }
     <p id="problem" role="alert"></p>
     <form id="form">
       <textarea id="text" rows="2" maxlength="20000" aria-label="작업 지시"></textarea>
-      <button id="stop" type="button" hidden>정지</button>
+      <button id="stop" type="button" aria-label="정지" title="정지" hidden>
+        <svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor" aria-hidden="true"><rect x="5" y="5" width="14" height="14" rx="2.5"/></svg>
+      </button>
       <button id="send">보내기</button>
     </form>
   </div>
@@ -276,6 +280,7 @@ function draw() {
   }
 
   $("stop").hidden = !busy;
+  $("send").hidden = !!busy;
   $("send").disabled = !!busy || !chosen.main;
   $("text").placeholder = !now && !folder ? "먼저 위에서 프로젝트 폴더를 선택하세요"
     : chosen.main ? `${label(chosen.main)}에게 작업 지시` : "먼저 위에서 에이전트를 선택하세요";
