@@ -19,12 +19,14 @@ if [ "$(uname -s)" = Darwin ]; then
   mkdir -p "$HOME/.local/bin"
   echo 'source build' > "$work/build"
   ln -sf "$work/build" "$program"
+  # a new user's terminal; the shells of these computers are set up differently
+  export SHELL=/bin/zsh PATH=/usr/bin:/bin:/usr/sbin:/sbin
   curl -fsSL "$site/install.sh" | AGENTANDEM_RELEASES=$site/releases sh
   [ ! -L "$program" ]
   grep -qx 'source build' "$work/build"
   curl -fsSL "file://$PWD/install.sh" | AGENTANDEM_RELEASES=file://$PWD/releases sh
   # what a new terminal finds
-  found=$(env -i HOME="$HOME" SHELL=/bin/zsh /bin/zsh -lc 'command -v agentandem; agentandem --version')
+  found=$(env -i HOME="$HOME" /bin/zsh -lc 'command -v agentandem; agentandem --version')
   [ "$found" = "$program
 $version" ]
 else
