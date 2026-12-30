@@ -17,3 +17,13 @@ jobs:
       - run: cargo fmt --check
       - run: cargo clippy --locked --all-targets -- -D warnings
       - run: cargo test --locked
+      # the tests use the board directly, so also start the program itself
+      - run: |
+          cargo build --locked
+          export AGENTANDEM_HOME="$RUNNER_TEMP/home"
+          ./target/debug/agentandem show --no-open &
+          for _ in {1..20}; do [ -s "$AGENTANDEM_HOME/address" ] && break; sleep 1; done
+          curl -fsS "$(cat "$AGENTANDEM_HOME/address")" | grep -q '<title>Agentandem</title>'
+          ./target/debug/agentandem show --no-open | grep -q '이미 열려 있습니다'
+          kill $!
+        shell: bash

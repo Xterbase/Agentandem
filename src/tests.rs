@@ -1,6 +1,6 @@
 //! Runs the board with stand-in agent programs (examples/fake.rs), so no real agent or account is used.
 use crate::agents::{self, Output};
-use crate::board::{Board, MAX_ASKS, parse_ask, random_hex, usable_folder};
+use crate::board::{Board, MAX_ASKS, adopt, lock, parse_ask, random_hex, usable_folder};
 use crate::server;
 use serde_json::{Value, json};
 use std::io::{Read, Write};
@@ -26,7 +26,7 @@ impl Drop for Fixture {
 
 impl Fixture {
     fn new() -> Fixture {
-        let folder = env::temp_dir().join(format!("shareboard-{}", random_hex(8)));
+        let folder = env::temp_dir().join(format!("agentandem-{}", random_hex(8)));
         for name in ["a", "b", "bin"] {
             fs::create_dir_all(folder.join(name)).unwrap();
         }
@@ -176,7 +176,7 @@ fn stop_ends_the_agent_and_its_children() {
     assert!(alive(&child));
     f.board.stop(Some(session));
     f.wait();
-    assert_eq!(f.flow(session).last().unwrap(), "shareboard > user notice");
+    assert_eq!(f.flow(session).last().unwrap(), "agentandem > user notice");
     let start = Instant::now();
     while alive(&child) {
         assert!(start.elapsed() < Duration::from_secs(5), "the child survived");
@@ -196,10 +196,10 @@ fn a_crash_leaves_a_notice() {
     let mut f = Fixture::new();
     f.answers("claude", &["x"]);
     let session = f.run(None, "a", "a");
-    let db = rusqlite::Connection::open(f.folder.join("shareboard.db")).unwrap();
+    let db = rusqlite::Connection::open(f.folder.join("agentandem.db")).unwrap();
     db.execute("UPDATE messages SET recipient = 'claude'", []).unwrap();
     f.restart();
-    assert_eq!(f.flow(session).last().unwrap(), "shareboard > user notice");
+    assert_eq!(f.flow(session).last().unwrap(), "agentandem > user notice");
 }
 
 #[test]
@@ -241,13 +241,45 @@ fn old_qwen_sessions_become_local() {
     let mut f = Fixture::new();
     f.answers("claude", &["x"]);
     let session = f.run(None, "a", "a");
-    let db = rusqlite::Connection::open(f.folder.join("shareboard.db")).unwrap();
+    let db = rusqlite::Connection::open(f.folder.join("agentandem.db")).unwrap();
     let old = r#"{"claude":{},"qwen":{"model":"qwen4:35b-a3b"}}"#;
     db.execute("UPDATE sessions SET agents = ?, main = 'qwen'", [old]).unwrap();
     f.restart();
     let state = f.board.state(session, 0).unwrap();
     assert_eq!(state["sessions"][0]["agents"]["local"]["model"], "qwen4:35b-a3b");
     assert_eq!(state["sessions"][0]["main"], "local");
+}
+
+#[test]
+fn shareboard_sessions_are_kept() {
+    let mut f = Fixture::new();
+    f.answers("claude", &["one", "two"]);
+    let session = f.run(None, "a", "a");
+    let old = f.folder.join("old");
+    fs::create_dir(&old).unwrap();
+    let from = old.join("shareboard.db");
+    let db = rusqlite::Connection::open(f.folder.join("agentandem.db")).unwrap();
+    db.execute("INSERT INTO messages VALUES (99, ?, 'shareboard', 'user', 'notice', 'x', 0, NULL, NULL, 0)", [session])
+        .unwrap();
+    db.execute("VACUUM INTO ?", [from.to_str().unwrap()]).unwrap();
+    drop(db);
+
+    let home = f.folder.join("home");
+    fs::create_dir(&home).unwrap();
+    let open = lock(&old).unwrap().expect("nothing else has it open");
+    assert!(lock(&old).unwrap().is_none());
+    assert!(adopt(&old, &home).unwrap_err().to_string().contains("shareboard"));
+    drop(open);
+    fs::write(home.join("agentandem.db.new"), "cut off").unwrap();
+    adopt(&old, &home).unwrap();
+    f.board = Arc::new(Board::new(&home, f.folder.join("bin").into()).unwrap());
+    assert_eq!(f.flow(session).last().unwrap(), "agentandem > user notice");
+    f.run(Some(session), "a", "b");
+    assert!(!f.calls()[1]["resume"].is_null());
+
+    adopt(&old, &home).unwrap(); // the second start must not bring the old records back
+    assert_eq!(f.messages(session).len(), 5);
+    assert!(from.is_file());
 }
 
 #[test]
@@ -314,7 +346,7 @@ fn only_the_page_may_use_the_api() {
         let path = "/api/state?session=0&after=0";
         write!(
             stream,
-            "GET {path} HTTP/1.1\r\nHost: {name}\r\nX-Shareboard-Token: {given}\r\nConnection: close\r\n\r\n"
+            "GET {path} HTTP/1.1\r\nHost: {name}\r\nX-Agentandem-Token: {given}\r\nConnection: close\r\n\r\n"
         )
         .unwrap();
         let mut answer = String::new();

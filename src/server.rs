@@ -44,7 +44,7 @@ fn allowed(request: &Request, token: &str, host: &str) -> bool {
     let header = |name: &'static str| {
         request.headers().iter().find(|header| header.field.equiv(name)).map_or("", |header| header.value.as_str())
     };
-    let given = header("X-Shareboard-Token");
+    let given = header("X-Agentandem-Token");
     let differs = given.bytes().zip(token.bytes()).fold(0, |sum, (a, b)| sum | (a ^ b)); // takes the same time always
     header("Host") == host && given.len() == token.len() && differs == 0
 }

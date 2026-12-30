@@ -9,9 +9,9 @@ jobs:
     strategy:
       matrix:
         include:
-          - { os: macos-latest, target: aarch64-apple-darwin, name: shareboard-macos-arm64 }
-          - { os: macos-latest, target: x86_64-apple-darwin, name: shareboard-macos-x86_64 }
-          - { os: windows-latest, target: x86_64-pc-windows-msvc, name: shareboard-windows-x86_64.exe }
+          - { os: macos-latest, target: aarch64-apple-darwin, name: agentandem-macos-arm64 }
+          - { os: macos-latest, target: x86_64-apple-darwin, name: agentandem-macos-x86_64 }
+          - { os: windows-latest, target: x86_64-pc-windows-msvc, name: agentandem-windows-x86_64.exe }
     runs-on: ${{ matrix.os }}
     defaults:
       run:
@@ -23,7 +23,7 @@ jobs:
       - run: cargo build --locked --release --target ${{ matrix.target }}
       - run: |
           mkdir out && cd out
-          cp ../target/${{ matrix.target }}/release/shareboard${{ runner.os == 'Windows' && '.exe' || '' }} ${{ matrix.name }}
+          cp ../target/${{ matrix.target }}/release/agentandem${{ runner.os == 'Windows' && '.exe' || '' }} ${{ matrix.name }}
           shasum -a 256 ${{ matrix.name }} > ${{ matrix.name }}.sha256
       - uses: actions/upload-artifact@v4
         with:

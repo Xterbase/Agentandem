@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>shareboard</title>
+<title>Agentandem</title>
 <style nonce="{{nonce}}">
 :root {
   color-scheme: light dark;
@@ -98,7 +98,7 @@ dialog p { color: var(--dim); font-size: 13px; }
 </head>
 <body>
 <header>
-  <h1>shareboard</h1>
+  <h1>Agentandem</h1>
   <div id="where">
     <span id="project"></span>
     <select id="folder" aria-label="새 세션의 프로젝트 폴더"></select>
@@ -168,7 +168,7 @@ function node(tag, className, text) {
 async function call(path, body) {
   const answer = await fetch(path, {
     method: body ? "POST" : "GET",
-    headers: {"X-Shareboard-Token": token},
+    headers: {"X-Agentandem-Token": token},
     body: body && JSON.stringify(body),
   });
   const data = await answer.json();
@@ -356,7 +356,7 @@ async function refresh() {
   } catch (error) {
     $("problem").dataset.lost = "1";
     $("problem").textContent = error instanceof TypeError
-      ? "shareboard와 연결이 끊겼습니다. 터미널에서 다시 실행해 주세요." : error.message;
+      ? "Agentandem과 연결이 끊겼습니다. 터미널에서 다시 실행해 주세요." : error.message;
   }
 }
 
