@@ -25,7 +25,8 @@
 
 ## 확인하지 못한 것
 
-- Windows에서 이미 열려 있을 때 다시 실행, 공백이 든 폴더, Claude가 아닌 실제 에이전트, `install.ps1`. 릴리스 워크플로.
+- Windows에서 공백이 든 폴더, Claude가 아닌 실제 에이전트.
+- 한 줄 설치: 릴리스와 같은 빌드를 GitHub의 깨끗한 Mac(Apple Silicon, Intel)과 Windows에 설치해 봅니다(`.github/install.sh`). 설치 파일을 바꾸는 PR과 릴리스할 때 실행되고, 통과해야 공개됩니다. 실제 GitHub 주소에서 받는 것은 공개한 뒤에만 볼 수 있습니다.
 - `update` 버튼: 새 프로그램은 `install.sh`와 `install.ps1`이 설치합니다(프로그램 안에 들어 있습니다). 가짜 릴리스로만 시험했습니다(`.github/update.sh`). 비공개이거나 릴리스가 없으면 알림이 나오지 않습니다. 릴리스할 때는 `Cargo.toml`의 버전과 태그(`v0.2.0` 형식)를 같게 합니다.
 - 실제 `.shareboard` 기록을 옮겨 오는 것(테스트로만 확인).
 - 이 버전의 보드에서 Claude와 Grok 실제 실행. GPT와 Gemini는 로그인한 실행 자체를 못 해 봤습니다.
