@@ -6,7 +6,7 @@ mod server;
 mod tests;
 
 use board::{Board, Res};
-use std::fs::{self, File, TryLockError};
+use std::fs;
 use std::process::Command;
 use std::sync::Arc;
 use std::{env, process, thread};
@@ -45,20 +45,15 @@ fn show(open: bool) -> Res<()> {
 
     // One server for all folders, so two boards never edit the same files at once. The address is in its own file,
     // because Windows does not let others read a locked one.
-    let lock = File::options().create(true).append(true).open(home.join("board.lock"))?;
     let address = home.join("address");
-    match lock.try_lock() {
-        Ok(()) => {}
-        Err(TryLockError::WouldBlock) => {
-            let url = fs::read_to_string(address)? + &start;
-            println!("이미 열려 있습니다: {url}");
-            if open {
-                browse(&url);
-            }
-            return Ok(());
+    let Some(_lock) = board::lock(&home)? else {
+        let url = fs::read_to_string(address)? + &start;
+        println!("이미 열려 있습니다: {url}");
+        if open {
+            browse(&url);
         }
-        Err(TryLockError::Error(error)) => return Err(error.into()),
-    }
+        return Ok(());
+    };
 
     if let Some(old) = old {
         board::adopt(&old, &home)?;

@@ -48,20 +48,24 @@ UPDATE sessions SET agents = replace(agents, '\"qwen\"', '\"local\"'), main = re
 UPDATE projects SET agents = replace(agents, '\"qwen\"', '\"local\"'), main = replace(main, 'qwen', 'local');
 ";
 
+/// Held while a board is open on this home folder; none when another one holds it.
+pub fn lock(home: &Path) -> Res<Option<File>> {
+    // Windows locks only a file that is also open for reading
+    let file = File::options().create(true).read(true).append(true).open(home.join("board.lock"))?;
+    match file.try_lock() {
+        Ok(()) => Ok(Some(file)),
+        Err(TryLockError::WouldBlock) => Ok(None),
+        Err(TryLockError::Error(error)) => Err(error.into()),
+    }
+}
+
 /// The board was called shareboard. Copy its records, so its sessions go on here and the old ones stay as they were.
 pub fn adopt(old: &Path, home: &Path) -> Res<()> {
     let (from, to) = (old.join("shareboard.db"), home.join("agentandem.db"));
     if to.exists() || !from.is_file() {
         return Ok(());
     }
-    let lock = File::options().create(true).append(true).open(old.join("board.lock"))?;
-    match lock.try_lock() {
-        Ok(()) => {}
-        Err(TryLockError::WouldBlock) => {
-            return Err("예전 이름의 shareboard가 켜져 있습니다. 먼저 끄고 다시 실행해 주세요.".into());
-        }
-        Err(TryLockError::Error(error)) => return Err(error.into()),
-    }
+    let _lock = lock(old)?.ok_or("예전 이름의 shareboard가 켜져 있습니다. 먼저 끄고 다시 실행해 주세요.")?;
     // under another name until it is whole, so a copy that was cut off is made again
     let copy = home.join("agentandem.db.new");
     if copy.exists() {

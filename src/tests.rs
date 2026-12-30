@@ -1,6 +1,6 @@
 //! Runs the board with stand-in agent programs (examples/fake.rs), so no real agent or account is used.
 use crate::agents::{self, Output};
-use crate::board::{Board, MAX_ASKS, adopt, parse_ask, random_hex, usable_folder};
+use crate::board::{Board, MAX_ASKS, adopt, lock, parse_ask, random_hex, usable_folder};
 use crate::server;
 use serde_json::{Value, json};
 use std::io::{Read, Write};
@@ -266,10 +266,10 @@ fn shareboard_sessions_are_kept() {
 
     let home = f.folder.join("home");
     fs::create_dir(&home).unwrap();
-    let lock = fs::File::create(old.join("board.lock")).unwrap();
-    lock.lock().unwrap();
-    assert!(adopt(&old, &home).is_err(), "shareboard is still open");
-    drop(lock);
+    let open = lock(&old).unwrap().expect("nothing else has it open");
+    assert!(lock(&old).unwrap().is_none());
+    assert!(adopt(&old, &home).unwrap_err().to_string().contains("shareboard"));
+    drop(open);
     fs::write(home.join("agentandem.db.new"), "cut off").unwrap();
     adopt(&old, &home).unwrap();
     f.board = Arc::new(Board::new(&home, f.folder.join("bin").into()).unwrap());
