@@ -1,9 +1,11 @@
 //! Runs the board with stand-in agent programs (examples/fake.rs), so no real agent or account is used.
 use crate::agents::{self, Output};
 use crate::board::{Board, MAX_ASKS, adopt, lock, parse_ask, random_hex, usable_folder};
+use crate::language;
 use crate::server;
 use crate::update;
 use serde_json::{Value, json};
+use std::collections::BTreeSet;
 use std::io::{Read, Write};
 use std::net::TcpStream;
 use std::path::PathBuf;
@@ -406,7 +408,7 @@ fn a_newer_version_is_recognized() {
     assert_eq!(update::latest(headers).as_deref(), Some("0.10.0"));
     assert_eq!(update::latest("location: https://github.com/a/b/releases\r\n"), None); // nothing released yet
     assert_eq!(update::latest("location: https://github.com/a/b/releases/tag/v1.0.0-beta\r\n"), None);
-    assert!(update::newer("0.10.0", "0.9.9") && update::newer("1.0.0", "0.9.9"));
+    assert!(update::newer("0.10.0", "0.9.9") && update::newer("1.0.0", "0.1.0"));
     assert!(!update::newer("0.1.0", "0.1.0") && !update::newer("0.0.9", "0.1.0"));
 }
 
@@ -427,15 +429,48 @@ fn an_update_waits_for_work_and_blocks_it() {
     assert!(f.board.send(None, &f.path("a"), "x").unwrap_err().to_string().contains("업데이트"));
     assert!(f.board.connect("claude").is_err());
     let start = Instant::now();
+    // long, because a busy Windows computer on GitHub once took over 30 seconds to start PowerShell
     while state()["installing"] == true {
-        assert!(start.elapsed() < Duration::from_secs(30), "still installing");
+        assert!(start.elapsed() < Duration::from_secs(120), "still installing");
         thread::sleep(Duration::from_millis(20));
     }
     assert!(state()["problem"].as_str().unwrap().contains("boom") && !f.board.updated());
 
     f.board.update("exit 0").unwrap();
     while !f.board.updated() {
-        assert!(start.elapsed() < Duration::from_secs(60), "never updated");
+        assert!(start.elapsed() < Duration::from_secs(120), "never updated");
         thread::sleep(Duration::from_millis(20));
+    }
+}
+
+/// Every Korean text in the sources, with `{}` for the values in it.
+fn korean_texts() -> BTreeSet<String> {
+    let korean = |text: &&str| text.chars().any(|c| ('가'..='힣').contains(&c));
+    let mut found = BTreeSet::new();
+    for file in ["agents", "board", "main", "server"] {
+        let source = fs::read_to_string(format!("src/{file}.rs")).unwrap();
+        for text in source.split('"').filter(korean) {
+            let mut parts = text.split('{');
+            let mut plain = parts.next().unwrap().to_string();
+            parts.for_each(|part| plain += &format!("{{}}{}", part.split_once('}').unwrap().1));
+            found.insert(plain);
+        }
+    }
+    let page = fs::read_to_string("src/page.html").unwrap();
+    let (html, script) = page.split_once("<script").unwrap();
+    let code = |line| str::split(line, "//").next().unwrap(); // no Korean text has an address in it
+    found.extend(script.lines().map(code).flat_map(|line| line.split('"')).filter(korean).map(String::from));
+    let html = html.replace("Language · 언어", "").replace("한국어", ""); // shown in both languages
+    found.extend(html.split(['"', '<', '>']).filter(korean).map(String::from));
+    found
+}
+
+#[test]
+fn every_text_has_english() {
+    let english: serde_json::Map<String, Value> = serde_json::from_str(language::ENGLISH).unwrap();
+    assert_eq!(korean_texts(), english.keys().cloned().collect());
+    for (korean, english) in &english {
+        let english = english.as_str().unwrap();
+        assert_eq!(korean.matches("{}").count(), english.matches("{}").count(), "{korean}");
     }
 }

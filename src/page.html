@@ -37,7 +37,7 @@ header { display: flex; gap: 6px 20px; align-items: center; padding: 10px 16px; 
 #top h1 { font-size: 16px; margin: 0; }
 #top select { font-size: 13px; line-height: 1.35; padding: 2px 6px; }
 #top option { background: var(--bg); }
-#title { flex: 1 1 180px; min-width: 0; }
+#title { flex: 1 1 200px; min-width: 200px; }
 #where { display: flex; gap: 6px; align-items: center; }
 #project { color: var(--dim); font-size: 13px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 #folder { min-width: 0; max-width: 340px; }
@@ -198,6 +198,7 @@ button.event:hover, .event[aria-pressed="true"] { background: var(--c); color: #
 @keyframes flow { to { stroke-dashoffset: -36; } }
 @keyframes live { 50% { box-shadow: 0 0 0 7px color-mix(in srgb, var(--c) 25%, transparent), 0 0 22px var(--c); } }
 @media (prefers-reduced-motion: reduce) { #graph .flow, .event.live { animation: none; } }
+#speak { display: flex; gap: 10px; align-items: center; border-top: 1px solid var(--line); padding: 12px 0; }
 .actions { display: flex; justify-content: flex-end; gap: 8px; }
 @media (max-width: 900px) {
   body { height: auto; min-height: 100dvh; grid-template: none / minmax(0, 1fr); --head: 0px !important; }
@@ -241,6 +242,7 @@ button.event:hover, .event[aria-pressed="true"] { background: var(--c); color: #
   <div id="connections"></div>
   <p id="limits" hidden>이 운영체제에서는 Claude가 명령을 실행하지 못하고, Grok은 읽기만 합니다. 파일 쓰기를 폴더 안으로 막는 기능이 없기 때문입니다.</p>
   <p id="version"></p>
+  <label id="speak">Language · 언어 <select id="language"><option value="">브라우저 언어에 맞춤</option><option value="ko" lang="ko">한국어</option><option value="en" lang="en">English</option></select></label>
   <div class="actions"><button id="recheck" type="button">다시 확인</button><button id="close" type="button">닫기</button></div>
 </dialog>
 <nav aria-label="세션">
@@ -289,10 +291,36 @@ button.event:hover, .event[aria-pressed="true"] { background: var(--c); color: #
 </dialog>
 <script nonce="{{nonce}}">
 const $ = id => document.getElementById(id);
+
+// The page is written in Korean; ENGLISH has the English for each text, with {} where a value goes.
+const ENGLISH = {{english}};
+const wanted = document.cookie.match(/agentandem_language=(ko|en)/)?.[1];   // chosen in the settings
+const language = wanted ?? (/^ko\b/i.test(navigator.language) ? "ko" : "en");
+const t = (text, ...values) => (language === "en" ? ENGLISH[text] ?? text : text).replace(/\{\}/g, () => values.shift());
+const patterns = Object.keys(ENGLISH).filter(text => text.includes("{}"))
+  .map(text => [text, new RegExp(`^${text.replace(/[.*+?^$()|[\]\\]/g, "\\$&").replaceAll("{}", "(.*?)")}$`, "s")]);
+
+/** A text from the board, which has its values in it already. */
+function translate(text) {
+  if (language !== "en" || text in ENGLISH) return t(text);
+  for (const [pattern, form] of patterns) {
+    const found = text.match(form);
+    if (found) return t(pattern, ...found.slice(1).map(translate));
+  }
+  return text;
+}
+
+document.documentElement.lang = language;
+if (language === "en") {
+  for (const item of document.body.querySelectorAll("*")) {
+    for (const name of ["aria-label", "title"]) if (item.hasAttribute(name)) item.setAttribute(name, t(item.getAttribute(name)));
+    for (const part of item.childNodes) if (part.nodeType === Node.TEXT_NODE && part.data in ENGLISH) part.data = t(part.data);
+  }
+}
 const [token, start] = location.hash.slice(1).split("/");  // start: the folder it was started from, if any
 const base = path => path.split(/[\\/]/).pop();
-const label = name => ({user: "나", claude: "Claude", gpt: "GPT", gemini: "Gemini", grok: "Grok", local: "로컬 LLM", qwen: "Qwen"})[name] ?? name;
-const STATUS = {checking: "확인 중", ready: "연결됨", offline: "연결 안 됨", downloading: "모델 받는 중", installing: "설치 중", signing_in: "로그인 중", signed_out: "로그인 필요", missing: "설치 안 됨"};
+const label = name => ({user: t("나"), claude: "Claude", gpt: "GPT", gemini: "Gemini", grok: "Grok", local: t("로컬 LLM"), qwen: "Qwen"})[name] ?? name;
+const STATUS = {checking: t("확인 중"), ready: t("연결됨"), offline: t("연결 안 됨"), downloading: t("모델 받는 중"), installing: t("설치 중"), signing_in: t("로그인 중"), signed_out: t("로그인 필요"), missing: t("설치 안 됨")};
 let session = null;   // null is a new session that has no messages yet
 let folder = null;    // where a new session will work
 let opened = false;   // the latest session opens by itself on the first load
@@ -316,11 +344,11 @@ async function call(path, body) {
     signal: body ? undefined : AbortSignal.timeout(state?.update.installing ? 1000 : 10_000),   // the program that is replaced may not answer any more
   });
   const data = await answer.json();
-  if (!answer.ok) throw new Error(data.error);
+  if (!answer.ok) throw new Error(translate(data.error));
   return data;
 }
 
-const clock = (message, more) => new Date(message.created * 1000).toLocaleTimeString("ko-KR", {hour: "2-digit", minute: "2-digit", ...more});
+const clock = (message, more) => new Date(message.created * 1000).toLocaleTimeString(language === "ko" ? "ko-KR" : "en-US", {hour: "2-digit", minute: "2-digit", ...more});
 
 // Markdown in the agents' messages. They are not trusted: this only ever makes the elements below and sets their text,
 // so HTML in a message stays text, only web links can be clicked, and no picture is loaded.
@@ -522,7 +550,7 @@ const opening = message => body({...message, body: message.body.slice(0, 400)}).
 function entry(message, who) {
   const item = node("div", `message ${message.kind}${message.sender === "user" ? " mine" : ""}`);
   item.append(node("div", "who", `${who} · ${clock(message)}`), body(message));
-  if (message.refused) item.append(node("div", "who", `권한이 없어 거부된 동작 ${message.refused}개`));
+  if (message.refused) item.append(node("div", "who", t("권한이 없어 거부된 동작 {}개", message.refused)));
   return item;
 }
 
@@ -539,8 +567,8 @@ function open(id) {
   session = id;
   last = 0;
   turn += 1;
-  $("talk").replaceChildren(node("p", "empty", "작업 지시를 보내면 여기에서 대화가 시작됩니다."));
-  $("log").replaceChildren(node("p", "empty", "에이전트끼리 주고받은 메시지가 여기에 쌓입니다."));
+  $("talk").replaceChildren(node("p", "empty", t("작업 지시를 보내면 여기에서 대화가 시작됩니다.")));
+  $("log").replaceChildren(node("p", "empty", t("에이전트끼리 주고받은 메시지가 여기에 쌓입니다.")));
   $("problem").textContent = "";
   story = [];
   pick(null);
@@ -587,8 +615,8 @@ function draw() {
           const values = kind === "model" ? agent.models : agent.efforts;
           const list = node("select");
           list.dataset.kind = kind;
-          list.setAttribute("aria-label", `${label(agent.name)} ${kind === "model" ? "모델" : "effort"}`);
-          list.append(new Option(kind === "model" ? "기본 모델" : "기본 effort", ""));
+          list.setAttribute("aria-label", kind === "model" ? t("{} 모델", label(agent.name)) : `${label(agent.name)} effort`);
+          list.append(new Option(kind === "model" ? t("기본 모델") : t("기본 effort"), ""));
           // a saved value stays selectable even when the program no longer lists it
           for (const value of new Set([...values, set[kind]].filter(Boolean))) list.append(new Option(value, value));
           list.value = set[kind] ?? "";
@@ -612,7 +640,7 @@ function draw() {
     const groups = new Map();   // folder -> its list, latest first
     for (const item of state.sessions) {
       if (!groups.has(item.project)) groups.set(item.project, node("ul"));
-      const button = node("button", "", (item.running ? "작업 중 · " : "") + item.title);
+      const button = node("button", "", item.running ? t("작업 중 · {}", item.title) : item.title);
       button.title = item.title;
       if (item.id === session) button.setAttribute("aria-current", "true");
       button.onclick = () => { open(item.id); refresh(); $("text").focus(); };
@@ -630,10 +658,10 @@ function draw() {
   $("stop").hidden = !busy;
   $("send").hidden = !!busy;
   $("send").disabled = !!busy || !chosen.main;
-  $("text").placeholder = !now && !folder ? "먼저 위에서 프로젝트 폴더를 선택하세요"
-    : chosen.main ? `${label(chosen.main)}에게 작업 지시` : "먼저 위에서 에이전트를 선택하세요";
+  $("text").placeholder = !now && !folder ? t("먼저 위에서 프로젝트 폴더를 선택하세요")
+    : chosen.main ? t("{}에게 작업 지시", label(chosen.main)) : t("먼저 위에서 에이전트를 선택하세요");
   $("status").textContent = busy
-    ? `${label(busy.agent)} 작업 중 · ${Math.floor(busy.seconds / 60)}분 ${busy.seconds % 60}초` : "";
+    ? t("{} 작업 중 · {}분 {}초", label(busy.agent), Math.floor(busy.seconds / 60), busy.seconds % 60) : "";
 }
 
 const heads = new ResizeObserver(() => {
@@ -689,7 +717,7 @@ function plan(messages, busy) {
 const smooth = x => { x = Math.min(1, Math.max(0, x)); return x * x * (3 - 2 * x); };
 const leave = rows => 1 - Math.exp(-2.6 * Math.max(0, rows) ** 1.6);   // slowly at first, then level with the main line
 const drift = at => 5 * Math.sin(at / 83) + 3 * Math.sin(at / 37 + 1);   // the lines are never quite straight
-const KIND = {instruction: "지시", reply: "답변", error: "오류", notice: "알림"};
+const KIND = {instruction: t("지시"), reply: t("답변"), error: t("오류"), notice: t("알림")};
 const COLORED = {claude: 1, gpt: 1, gemini: 1, grok: 1, local: 1, qwen: 1};
 let picked = null;   // the id of the message shown below the graph
 
@@ -790,16 +818,16 @@ function drawGraph() {
     const button = node("button", message.kind === "error" ? "error" : "");
     button.type = "button";
     button.dataset.id = message.id;
-    button.setAttribute("aria-label", `${label(message.sender)}, ${label(message.recipient)}에게, ${clock(message)}: ${opening(message).slice(0, 80)}`);
+    button.setAttribute("aria-label", t("{}, {}에게, {}: {}", label(message.sender), label(message.recipient), clock(message), opening(message).slice(0, 80)));
     button.setAttribute("aria-pressed", message.id === picked);
     button.onclick = () => pick(message.id === picked ? null : message.id);
     const texts = [node("b", "", label(message.sender)), node("div", "", `${what} · ${clock(message, {hourCycle: "h23"})}`)];
     if (across) texts.push(node("div", "said", opening(message)));
     mark(button, message.sender, event, texts);
   }
-  if (live) mark(node("div", "live"), live.agent, live, [node("b", "", label(live.agent)), node("div", "", "작업 중")]);
+  if (live) mark(node("div", "live"), live.agent, live, [node("b", "", label(live.agent)), node("div", "", t("작업 중"))]);
   field.replaceChildren(lines, ...marks);
-  if (!rows) field.append(node("p", "empty", "작업 지시를 보내면 여기에서 시간선이 시작됩니다."));
+  if (!rows) field.append(node("p", "empty", t("작업 지시를 보내면 여기에서 시간선이 시작됩니다.")));
   if (focused) field.querySelector(`[data-id="${focused}"]`)?.focus({preventScroll: true});
   if (stick) box.scrollTo(box.scrollWidth, box.scrollHeight);
 }
@@ -813,7 +841,7 @@ function pick(id) {
   if (!message) return $("detail").replaceChildren();
   const close = node("button");
   close.type = "button";
-  close.setAttribute("aria-label", "메시지 닫기");
+  close.setAttribute("aria-label", t("메시지 닫기"));
   close.append($("shrink").firstElementChild.cloneNode(true));
   close.onclick = () => {
     pick(null);
@@ -846,26 +874,28 @@ function widen(width) {
   document.cookie = `agentandem_panel=${width ? Math.round(width) : ""}; max-age=${width ? 31536000 : 0}; samesite=strict`;
 }
 
+const short = version => version.replace(/(\.0)+$/, "");   // 1.0.0 is called 1, and 1.1.0 is 1.1
+
 /** The bar under the header, shown when there is a newer version. */
 function drawUpdate() {
   const {version, installing, problem} = state.update;
   const busy = state.sessions.some(item => item.running) || state.agents.some(agent => ["installing", "downloading", "signing_in"].includes(agent.status));
-  const text = installing ? `새 버전(ver.${version})으로 업데이트하는 중입니다. 끝나면 자동으로 재실행됩니다`
-    : problem ? problem.replace(/\s+/g, " ")
-    : busy ? `새 버전(ver.${version})이 있습니다. 진행 중인 작업이 끝나면 업데이트할 수 있습니다`
-    : `새 버전(ver.${version})이 있습니다. 버튼을 눌러 업데이트 및 재시작하세요(자동으로 재실행됩니다)`;
+  const text = installing ? t("새 버전(ver.{})으로 업데이트하는 중입니다. 끝나면 자동으로 재실행됩니다", short(version))
+    : problem ? translate(problem).replace(/\s+/g, " ")
+    : busy ? t("새 버전(ver.{})이 있습니다. 진행 중인 작업이 끝나면 업데이트할 수 있습니다", short(version))
+    : t("새 버전(ver.{})이 있습니다. 버튼을 눌러 업데이트 및 재시작하세요(자동으로 재실행됩니다)", short(version));
   const line = $("update").querySelector("p");
   $("update").hidden = !version;
   $("update").classList.toggle("failed", !!problem && !installing);
   if (line.textContent !== text) line.textContent = line.title = text;   // the same words again would be read out again
   $("install").disabled = installing || busy;
-  $("version").textContent = `Agentandem ver.${state.version} · ` + (!state.installed ? "소스에서 빌드한 프로그램이라 업데이트를 확인하지 않습니다."
-    : version ? `새 버전(ver.${version})이 있습니다.` : "새 버전이 나오면 헤더 아래에 알려 드립니다.");
+  $("version").textContent = `Agentandem ver.${short(state.version)} · ` + (!state.installed ? t("소스에서 빌드한 프로그램이라 업데이트를 확인하지 않습니다.")
+    : version ? t("새 버전(ver.{})이 있습니다.", short(version)) : t("새 버전이 나오면 헤더 아래에 알려 드립니다."));
 }
 
-/** After an update the page itself is new too; what was being written stays. */
+/** After an update the page itself is new too, and so is every text in another language; what was being written stays. */
 function reload() {
-  sessionStorage.setItem("kept", JSON.stringify([session, folder, $("text").value]));
+  sessionStorage.setItem("kept", JSON.stringify([session, folder, $("text").value, $("settings").open]));
   location.reload();
 }
 
@@ -887,7 +917,7 @@ function drawSettings() {
     item.append(line);
     const busy = ["installing", "downloading", "signing_in"].includes(agent.status);
     if (busy || ["missing", "offline", "signed_out"].includes(agent.status)) {
-      const button = node("button", "", busy ? "취소" : "연결");
+      const button = node("button", "", busy ? t("취소") : t("연결"));
       button.type = "button";
       button.setAttribute("aria-label", `${label(agent.name)} ${button.textContent}`);
       button.onclick = () => {
@@ -896,12 +926,12 @@ function drawSettings() {
       };
       line.append(button);
     }
-    if (agent.status === "missing") item.append(node("p", "", "연결을 누르면 공식 설치 명령을 실행하고 로그인 창을 엽니다."), node("code", "", agent.install));
-    if (agent.status === "offline") item.append(node("p", "", "켜져 있는 Ollama나 LM Studio의 모델을 씁니다. 연결을 누르면 없는 것만 설치합니다: Codex CLI, Ollama, 모델 gpt-oss:20b(약 14GB)."));
-    if (agent.status === "installing") item.append(node("p", "", "설치하고 있습니다. 몇 분 걸릴 수 있습니다."));
-    if (agent.status === "downloading") item.append(node("p", "", "모델을 받고 있습니다. 용량이 커서 오래 걸릴 수 있습니다."));
-    if (agent.status === "signing_in") item.append(node("p", "", "브라우저에서 로그인하면 자동으로 연결됩니다."));
-    if (agent.problem) item.append(node("p", "problem", agent.problem));
+    if (agent.status === "missing") item.append(node("p", "", t("연결을 누르면 공식 설치 명령을 실행하고 로그인 창을 엽니다.")), node("code", "", agent.install));
+    if (agent.status === "offline") item.append(node("p", "", t("켜져 있는 Ollama나 LM Studio의 모델을 씁니다. 연결을 누르면 없는 것만 설치합니다: Codex CLI, Ollama, 모델 gpt-oss:20b(약 14GB).")));
+    if (agent.status === "installing") item.append(node("p", "", t("설치하고 있습니다. 몇 분 걸릴 수 있습니다.")));
+    if (agent.status === "downloading") item.append(node("p", "", t("모델을 받고 있습니다. 용량이 커서 오래 걸릴 수 있습니다.")));
+    if (agent.status === "signing_in") item.append(node("p", "", t("브라우저에서 로그인하면 자동으로 연결됩니다.")));
+    if (agent.problem) item.append(node("p", "problem", translate(agent.problem)));
     return item;
   }));
 }
@@ -922,6 +952,7 @@ async function refresh() {
       if (kept) {
         $("text").value = kept[2];
         folder = kept[1];
+        if (kept[3]) $("settings").showModal();
         open(state.sessions.some(item => item.id === kept[0]) ? kept[0] : null);
         return refresh();
       }
@@ -934,6 +965,7 @@ async function refresh() {
     for (const message of state.messages) {
       if (message.id <= last) continue;
       last = message.id;
+      if (["error", "notice"].includes(message.kind)) message.body = translate(message.body);
       story.push(message);
       const toUser = message.sender === "user" || message.recipient === "user";
       if (toUser) add($("talk"), message, label(message.sender));
@@ -948,7 +980,7 @@ async function refresh() {
     if (state?.update.installing && Date.now() - answered < 40_000) return;   // it is starting again
     $("problem").dataset.lost = "1";
     $("problem").textContent = error instanceof TypeError || error instanceof DOMException
-      ? "Agentandem과 연결이 끊겼습니다. 터미널에서 다시 실행해 주세요." : error.message;
+      ? t("Agentandem과 연결이 끊겼습니다. 터미널에서 다시 실행해 주세요.") : error.message;
   }
 }
 
@@ -984,7 +1016,7 @@ $("main").onchange = team;
 $("folder").onchange = () => { folder = $("folder").value; refresh(); };
 $("pick").onclick = async () => {
   $("pick").disabled = true;   // the system dialog is open
-  const answer = await act("/api/folder", {});
+  const answer = await act("/api/folder", {language});
   $("pick").disabled = false;
   if (answer?.project) { folder = answer.project; refresh(); }
 };
@@ -1034,13 +1066,18 @@ $("edge").onkeydown = event => {
 };
 widen(Number(document.cookie.match(/agentandem_panel=(\d+)/)?.[1]));
 $("gear").onclick = () => $("settings").showModal();
+$("language").value = wanted ?? "";
+$("language").onchange = () => {
+  document.cookie = `agentandem_language=${$("language").value}; max-age=${$("language").value ? 31536000 : 0}; samesite=strict`;
+  reload();
+};
 $("close").onclick = () => $("settings").close();
 $("recheck").onclick = async () => {
   $("recheck").disabled = true;
-  $("recheck").textContent = "확인 중";
+  $("recheck").textContent = t("확인 중");
   await act("/api/check", {});
   $("recheck").disabled = false;
-  $("recheck").textContent = "다시 확인";
+  $("recheck").textContent = t("다시 확인");
 };
 $("install").onclick = async event => {
   event.currentTarget.disabled = true;

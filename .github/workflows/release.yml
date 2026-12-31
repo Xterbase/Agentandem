@@ -63,6 +63,9 @@ jobs:
         with:
           path: out
           merge-multiple: true
-      - run: gh release create "$GITHUB_REF_NAME" out/* --repo "$GITHUB_REPOSITORY" --generate-notes
+      # v1.0.0 is called v1, and v1.1.0 is v1.1
+      - run: |
+          title=${GITHUB_REF_NAME%.0}
+          gh release create "$GITHUB_REF_NAME" out/* --repo "$GITHUB_REPOSITORY" --title "Agentandem ${title%.0}" --generate-notes
         env:
           GH_TOKEN: ${{ github.token }}

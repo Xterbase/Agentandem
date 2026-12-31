@@ -1,12 +1,14 @@
 //! agentandem: a local web board where several coding agents work together as peers.
 mod agents;
 mod board;
+mod language;
 mod server;
 #[cfg(test)]
 mod tests;
 mod update;
 
 use board::{Board, Res};
+use language::say;
 use std::fs;
 use std::path::PathBuf;
 use std::process::Command;
@@ -27,7 +29,7 @@ fn main() {
         _ => Err("사용법: agentandem show [--no-open]".into()),
     };
     if let Err(error) = done {
-        eprintln!("{error}");
+        eprintln!("{}", say(&error.to_string(), &[]));
         process::exit(1);
     }
 }
@@ -64,7 +66,7 @@ fn show(open: bool, before: Option<(u16, String)>) -> Res<()> {
     let address = home.join("address");
     let Some(lock) = board::lock(&home)? else {
         let url = fs::read_to_string(address)? + &start;
-        println!("이미 열려 있습니다: {url}");
+        println!("{}", say("이미 열려 있습니다: {}", &[&url]));
         if open {
             browse(&url);
         }
@@ -101,7 +103,7 @@ fn show(open: bool, before: Option<(u16, String)>) -> Res<()> {
     let port = http.server_addr().to_ip().ok_or("no port")?.port();
     let url = format!("http://127.0.0.1:{port}/#{token}"); // after '#', the token never leaves the browser in a URL
     fs::write(address, &url)?;
-    println!("agentandem: {url}{start}\n끝내려면 Ctrl-C를 누르세요.");
+    println!("agentandem: {url}{start}\n{}", say("끝내려면 Ctrl-C를 누르세요.", &[]));
     if open {
         browse(&(url + &start));
     }
@@ -110,7 +112,7 @@ fn show(open: bool, before: Option<(u16, String)>) -> Res<()> {
         return Ok(());
     }
     drop((http, lock)); // the new program takes both over
-    println!("새 버전으로 다시 켭니다.");
+    println!("{}", say("새 버전으로 다시 켭니다.", &[]));
     update::restart(board.installed.as_deref().ok_or("설치한 프로그램이 사라졌습니다.")?)
 }
 
@@ -133,7 +135,7 @@ fn browse(url: &str) {
         Command::new("xdg-open")
     };
     if !command.arg(url).status().is_ok_and(|status| status.success()) {
-        println!("브라우저를 열지 못했습니다. 위 주소를 직접 열어 주세요.");
+        println!("{}", say("브라우저를 열지 못했습니다. 위 주소를 직접 열어 주세요.", &[]));
     }
 }
 
