@@ -429,15 +429,16 @@ fn an_update_waits_for_work_and_blocks_it() {
     assert!(f.board.send(None, &f.path("a"), "x").unwrap_err().to_string().contains("업데이트"));
     assert!(f.board.connect("claude").is_err());
     let start = Instant::now();
+    // long, because a busy Windows computer on GitHub once took over 30 seconds to start PowerShell
     while state()["installing"] == true {
-        assert!(start.elapsed() < Duration::from_secs(30), "still installing");
+        assert!(start.elapsed() < Duration::from_secs(120), "still installing");
         thread::sleep(Duration::from_millis(20));
     }
     assert!(state()["problem"].as_str().unwrap().contains("boom") && !f.board.updated());
 
     f.board.update("exit 0").unwrap();
     while !f.board.updated() {
-        assert!(start.elapsed() < Duration::from_secs(60), "never updated");
+        assert!(start.elapsed() < Duration::from_secs(120), "never updated");
         thread::sleep(Duration::from_millis(20));
     }
 }
