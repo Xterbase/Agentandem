@@ -1,5 +1,6 @@
 //! The local web page and its API.
 use crate::board::{self, Board, Res};
+use crate::language::{self, ENGLISH};
 use crate::update;
 use serde_json::{Value, json};
 use std::io::Read;
@@ -32,7 +33,8 @@ fn handle(mut request: Request, board: &Arc<Board>, token: &str, host: &str) {
         let nonce = board::random_hex(16);
         let policy =
             format!("default-src 'none'; connect-src 'self'; style-src 'nonce-{nonce}'; script-src 'nonce-{nonce}'");
-        return reply(request, 200, PAGE.replace("{{nonce}}", &nonce), "text/html", &policy);
+        let page = PAGE.replace("{{nonce}}", &nonce).replace("{{english}}", ENGLISH);
+        return reply(request, 200, page, "text/html", &policy);
     }
     let (status, body) = if !allowed(&request, token, host) {
         (403, json!({"error": "허용되지 않은 요청입니다."}))
@@ -82,7 +84,7 @@ fn answer(request: &mut Request, board: &Arc<Board>, path: &str, query: &str) ->
             json!({})
         }
         // without a path, the user picks one
-        "/api/folder" => match data["project"].as_str().map(String::from).or_else(ask_folder) {
+        "/api/folder" => match data["project"].as_str().map(String::from).or_else(|| ask_folder(text("language"))) {
             Some(folder) => json!({"project": board.open_folder(&folder)?}),
             None => json!({"project": null}),
         },
@@ -126,7 +128,7 @@ fn reply(request: Request, status: u16, body: String, kind: &str, policy: &str) 
 }
 
 /// Let the user pick a folder in the system dialog; None when cancelled.
-fn ask_folder() -> Option<String> {
+fn ask_folder(language: &str) -> Option<String> {
     let done = if cfg!(windows) {
         let script = "[Console]::OutputEncoding = [Text.Encoding]::UTF8; Add-Type -AssemblyName System.Windows.Forms; \
             $owner = New-Object Windows.Forms.Form -Property @{TopMost = $true}; \
@@ -134,8 +136,10 @@ fn ask_folder() -> Option<String> {
             if ($dialog.ShowDialog($owner) -eq 'OK') { [Console]::Write($dialog.SelectedPath) }";
         Command::new("powershell").args(["-NoProfile", "-STA", "-Command", script]).output()
     } else {
-        let script = r#"POSIX path of (choose folder with prompt "프로젝트 폴더 선택")"#;
-        Command::new("osascript").args(["-e", "activate", "-e", script]).output()
+        let title = "프로젝트 폴더 선택";
+        let title = if language == "en" { language::english(title) } else { title.into() };
+        let script = format!(r#"POSIX path of (choose folder with prompt "{title}")"#);
+        Command::new("osascript").args(["-e", "activate", "-e", &script]).output()
     };
     let path = String::from_utf8(done.ok()?.stdout).ok()?.trim_end_matches(['\r', '\n']).to_string();
     (!path.is_empty()).then_some(path)

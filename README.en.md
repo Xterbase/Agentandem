@@ -2,18 +2,14 @@
 
 [한국어](README.md) | **English**
 
-A local web board where you call Claude, GPT, Gemini, Grok and local LLMs from one screen, and let them ask and help each other. Runs on macOS and Windows.
+A local web board where you call Claude, GPT, Gemini, Grok and local LLMs from one screen, and let them ask and help each other. Runs on macOS and Windows, with its screen in English or Korean.
 
 - **Tell main what to do**: Pick the agent that takes your requests (main). You can change it at any time.
 - **Peers, not a hierarchy**: main only coordinates and reports back. Any agent can ask another agent, or disagree with it.
 - **A full record**: Every message between agents is kept in the **Messages** tab on the right. The **Graph** tab shows the same conversation as a timeline: your requests run along the middle, and each agent that answers branches off from the request.
 - **Pick up where you left off**: Click an earlier session to continue with the same project folder, agents, main and each agent's conversation.
 
-The app's own screen and the installer's messages are in Korean for now. The labels you need are given below in both languages.
-
 ![The Graph tab: a timeline of agents asking and answering each other](assets/graph-en.png)
-
-*Labels in this picture are translated.*
 
 ## Install
 
@@ -60,8 +56,8 @@ agentandem show
 ```
 
 1. Your browser opens. You can run the command from any folder. If you run it in a project folder, that folder is opened first.
-2. Open the **gear** at the top right to see the state of each agent. Agents you have already installed and signed in to show `연결됨` (connected).
-3. For the others, press **연결** (Connect). It runs the official install command and opens the sign-in window.
+2. Open the **gear** at the top right to see the state of each agent. Agents you have already installed and signed in to show `Connected`.
+3. For the others, press **Connect**. It runs the official install command and opens the sign-in window.
 4. Choose a project folder, the agents and main, then send your request.
 
 To quit, press Ctrl-C in the terminal.
@@ -74,7 +70,7 @@ To quit, press Ctrl-C in the terminal.
 | GPT | [Codex CLI](https://github.com/openai/codex) (`codex`) |
 | Gemini | [Antigravity CLI](https://antigravity.google/product/antigravity-cli) (`agy`) |
 | Grok | [Grok CLI](https://x.ai/cli) (`grok`) |
-| Local LLM (로컬 LLM) | Codex CLI + [Ollama](https://ollama.com) or [LM Studio](https://lmstudio.ai) |
+| Local LLM | Codex CLI + [Ollama](https://ollama.com) or [LM Studio](https://lmstudio.ai) |
 
 Gemini CLI (`gemini`) has not supported personal accounts since June 18, 2026, so Agentandem uses its successor, Antigravity CLI.
 
@@ -82,7 +78,11 @@ For local LLMs, models in a running Ollama or LM Studio are found automatically.
 
 ### Model and effort
 
-Choose them next to each agent you turn on. They are remembered per session, and a change made mid-conversation applies from your next request. "기본" (default) follows each CLI's own settings; for local LLMs it is the first model in the list. For Gemini, the effort is part of the model name.
+Choose them next to each agent you turn on. They are remembered per session, and a change made mid-conversation applies from your next request. "Default" follows each CLI's own settings; for local LLMs it is the first model in the list. For Gemini, the effort is part of the model name.
+
+### Language
+
+The screen is in Korean when your browser is, and in English otherwise. You can also choose it under `Language · 언어` in the **gear**. Messages in the terminal follow the language of your computer, except that the Windows installer is in English only.
 
 ## Differences between systems
 
@@ -130,6 +130,14 @@ Requires Rust 1.89 or later. The tests use fake agents, so they need no account 
 ```bash
 cargo test
 ```
+
+### Versions
+
+- A complete overhaul raises the first number: v2
+- An update that refines the screen or features raises the second: v1.1
+- An update that only fixes errors raises the third: v1.0.1
+
+`Cargo.toml` and the tags always have all three numbers: v1 is `1.0.0` and `v1.0.0`.
 
 ## License
 

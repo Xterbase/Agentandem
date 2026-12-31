@@ -300,7 +300,7 @@ impl Board {
 
     fn replace(&self, script: &str) -> Res<()> {
         let never = AtomicBool::new(false);
-        finished(agents::run(agents::shell(script), String::new(), INSTALL, &never)?, "업데이트하지 못했습니다.")
+        finished(agents::run(agents::shell(script), String::new(), INSTALL, &never)?, "업데이트하지 못했습니다. {}")
     }
 
     pub fn updated(&self) -> bool {
@@ -344,20 +344,20 @@ impl Board {
             show("downloading");
             let mut command = Command::new(program);
             command.args(["pull", agents::FIRST_MODEL]);
-            return finished(agents::run(command, String::new(), DOWNLOAD, stop)?, "모델을 받지 못했습니다.");
+            return finished(agents::run(command, String::new(), DOWNLOAD, stop)?, "모델을 받지 못했습니다. {}");
         }
         show("signing_in");
         let program = agents::find(agent.program, &self.path).ok_or("설치한 프로그램이 사라졌습니다.")?;
         let mut command = Command::new(program);
         command.args(agent.login);
-        finished(agents::run(command, String::new(), LOGIN, stop)?, "로그인하지 못했습니다.")
+        finished(agents::run(command, String::new(), LOGIN, stop)?, "로그인하지 못했습니다. {}")
     }
 
     fn install(&self, program: &str, script: &str, stop: &AtomicBool) -> Res<()> {
         let output = agents::run(agents::shell(script), String::new(), INSTALL, stop)?;
         // `curl | bash` succeeds even when the download fails, so only the program itself counts
         let success = agents::find(program, &self.path).is_some();
-        finished(agents::Output { success, ..output }, "설치하지 못했습니다.")
+        finished(agents::Output { success, ..output }, "설치하지 못했습니다. {}")
     }
 
     pub fn cancel(&self, name: &str) {
@@ -678,7 +678,7 @@ fn finished(output: agents::Output, problem: &str) -> Res<()> {
     if output.success {
         return Ok(());
     }
-    Err(format!("{problem} {}", agents::tail(&format!("{}\n{}", output.out, output.err), 600)).into())
+    Err(problem.replace("{}", &agents::tail(&format!("{}\n{}", output.out, output.err), 600)).into())
 }
 
 /// Takes the run off the board however its thread ends, so a session never stays "running".
